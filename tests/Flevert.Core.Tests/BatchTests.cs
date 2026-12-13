@@ -542,6 +542,110 @@ public sealed class BatchTests
         }
     }
 
+    [Fact]
+    public async Task A_refused_process_of_a_join_still_collecting_keeps_its_key_and_hands_its_file_over()
+    {
+        // A leader that had just let go of a connection could not be identified, which counted as a refusal; the process
+        // then replaced the key, the rest of the selection followed the new key to a name nobody served, and the leader
+        // gave up after 30 s with most files "not reaching Flevert in time" (3 of 60 runs of 100 processes under load).
+        var op = UniqueOp();
+        var leaderStamp = ProcessStamp.Self; // running, so its open record says it still collects
+        var key = Batch.ReadOrCreateSecret(Batch.SecretPath(op));
+        File.WriteAllText(Batch.RecordPath(op), new JoinRecord(Open: true, leaderStamp, LatestClose: null, []).Format());
+        try
+        {
+            var replies = AnswerAsync(Batch.PipeName(op), Batch.Refused, Batch.Accepted);
+
+            var follower = Batch.LeadOrJoinOneOutputAsync(
+                op, [@"C:\b.txt"], Idle, new ProcessStamp(leaderStamp.Id, leaderStamp.Created.AddSeconds(0.2)), _ => [],
+                CancellationToken.None);
+
+            Assert.Same(follower, await Task.WhenAny(follower, Task.Delay(TimeSpan.FromSeconds(20))));
+            Assert.Null(await follower);
+            Assert.Equal([[@"C:\b.txt"], [@"C:\b.txt"]], await replies);
+            Assert.Equal(key, File.ReadAllText(Batch.SecretPath(op)));
+        }
+        finally
+        {
+            File.Delete(Batch.RecordPath(op));
+        }
+    }
+
+    [Fact]
+    public async Task A_refused_process_of_a_join_nobody_collects_moves_to_a_new_key_and_leads()
+    {
+        // The control for the test above: with no batch of its own being collected, whoever answers the name is in the
+        // way, and a fresh key gets the selection past it.
+        var op = UniqueOp();
+        var key = Batch.ReadOrCreateSecret(Batch.SecretPath(op));
+        try
+        {
+            var replies = AnswerAsync(Batch.PipeName(op), Batch.Refused);
+
+            await using var leader = await Batch.LeadOrJoinOneOutputAsync(
+                op, [@"C:\a.txt"], Idle, ProcessStamp.Self, _ => [], CancellationToken.None);
+
+            Assert.NotNull(leader);
+            Assert.False(leader.LeavesOut);
+            Assert.NotEqual(key, File.ReadAllText(Batch.SecretPath(op)));
+            await replies;
+        }
+        finally
+        {
+            File.Delete(Batch.RecordPath(op));
+        }
+    }
+
+    [Fact]
+    public async Task A_leader_that_let_go_before_it_could_be_identified_is_tried_again_not_taken_for_a_stranger()
+    {
+        // Windows names no server for a pipe its server has disconnected (error 233), and a busy leader lets go of a sender
+        // it has waited 2 s for. That is nobody answering, not somebody else: the key stays, and the next try delivers.
+        var op = UniqueOp();
+        var name = Batch.PipeName(op);
+        var key = File.ReadAllText(Batch.SecretPath(op));
+        var leader = Task.Run(async () =>
+        {
+            await using var server = Batch.CreateServer(name);
+            using var limit = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+            for (var dropped = 0; dropped < 8; dropped++)
+            {
+                await server.WaitForConnectionAsync(limit.Token);
+                server.Disconnect();
+            }
+
+            await server.WaitForConnectionAsync(limit.Token);
+            var files = await Batch.ReadPathsAsync(server, limit.Token);
+            await server.WriteAsync(new[] { Batch.Accepted }, limit.Token);
+            server.Disconnect();
+            return files;
+        });
+
+        var follower = await Batch.LeadOrJoinAsync(op, [@"C:\b.txt"], Idle, CancellationToken.None);
+
+        Assert.Null(follower);
+        Assert.Equal([@"C:\b.txt"], await leader);
+        Assert.Equal(key, File.ReadAllText(Batch.SecretPath(op)));
+    }
+
+    /// <summary>Holds a pipe name as a leader would and gives each sender in turn the next of <paramref name="answers"/>.</summary>
+    /// <returns>What each sender sent.</returns>
+    private static async Task<List<string[]>> AnswerAsync(string name, params byte[] answers)
+    {
+        var received = new List<string[]>();
+        await using var server = Batch.CreateServer(name);
+        using var limit = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+        foreach (var answer in answers)
+        {
+            await server.WaitForConnectionAsync(limit.Token);
+            received.Add(await Batch.ReadPathsAsync(server, limit.Token));
+            await server.WriteAsync(new[] { answer }, limit.Token);
+            server.Disconnect();
+        }
+
+        return received;
+    }
+
     private static async Task<List<string>> DrainAsync(BatchLeader leader)
     {
         var files = new List<string>();

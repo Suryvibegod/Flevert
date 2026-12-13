@@ -248,7 +248,10 @@ public sealed class VideoConvertTests : IDisposable
             }
         });
         var op = MediaOperations.Create(ffmpeg).OfType<IOperation>().Single(op => op.Id == "video.to-mov");
-        var running = new Runner(new RunLog(logs.Path)).RunAsync(op, [input], null, cts.Token);
+        // With a grace far longer than this test: after the usual 2 s the Runner abandons the operation, and a busy
+        // machine can take longer than that to end the killed ffmpeg (the test then saw the batch finished, on CI).
+        var runner = new Runner(new RunLog(logs.Path)) { StopGrace = TimeSpan.FromMinutes(5) };
+        var running = runner.RunAsync(op, [input], null, cts.Token);
         try
         {
             await stopping.Task.WaitAsync(TimeSpan.FromSeconds(30));
