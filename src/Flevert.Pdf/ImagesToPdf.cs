@@ -44,20 +44,34 @@ public sealed class ImagesToPdf : IBatchOperation
     private readonly int _maxPages;
     private readonly long _maxImagePixels;
     private readonly long _maxContentBytes;
+    private readonly PhotoSheetLayout? _sheet;
 
     public ImagesToPdf()
         : this(MemoryBudget.Shared)
     {
     }
 
+    /// <summary>The pictures several to an A4 page (<see cref="PhotoSheet"/>) instead of one each.</summary>
+    internal ImagesToPdf(PhotoSheetLayout sheet)
+        : this(MemoryBudget.Shared, sheet: sheet)
+    {
+    }
+
     /// <param name="budget">Shared with the image operations.</param>
     /// <param name="maxPages">The <see cref="PdfBuilder"/> limits; tests make them smaller.</param>
-    internal ImagesToPdf(MemoryBudget budget, int maxPages = PdfDocument.MaxPages, long maxImagePixels = PdfBuilder.MaxImagePixels, long maxContentBytes = PdfBuilder.MaxContentBytes)
+    /// <param name="sheet">Null for a page of its own size for each image.</param>
+    internal ImagesToPdf(
+        MemoryBudget budget,
+        int maxPages = PdfDocument.MaxPages,
+        long maxImagePixels = PdfBuilder.MaxImagePixels,
+        long maxContentBytes = PdfBuilder.MaxContentBytes,
+        PhotoSheetLayout? sheet = null)
     {
         _budget = budget;
         _maxPages = maxPages;
         _maxImagePixels = maxImagePixels;
         _maxContentBytes = maxContentBytes;
+        _sheet = sheet;
     }
 
     private enum ImageKind
@@ -98,13 +112,14 @@ public sealed class ImagesToPdf : IBatchOperation
             images.Add(await PlanAsync(path, shares, ct).ConfigureAwait(false));
         }
 
-        if (images.Sum(image => image.Pages.Count) > _maxPages)
+        var pictures = images.Sum(image => image.Pages.Count);
+        if ((_sheet?.Pages(pictures) ?? pictures) > _maxPages)
             throw PdfBuilder.TooManyPagesError(_maxPages);
         var lossless = images.Where(image => image.Kind == ImageKind.Lossless).SelectMany(image => image.Pages).ToList();
         if (lossless.Sum(page => page.KeptBitmapBytes) > _maxContentBytes)
             throw PdfBuilder.TooMuchContentError(_maxContentBytes);
 
-        using var builder = new PdfBuilder(_maxPages, _maxImagePixels, _maxContentBytes);
+        using var builder = new PdfBuilder(_maxPages, _maxImagePixels, _maxContentBytes) { Sheet = _sheet };
         for (var i = 0; i < images.Count; i++)
         {
             ct.ThrowIfCancellationRequested();
@@ -114,7 +129,9 @@ public sealed class ImagesToPdf : IBatchOperation
 
         var first = inputPaths[0];
         var name = Path.GetFileNameWithoutExtension(first)
-            + (inputPaths.Count == 1 ? "" : string.Create(CultureInfo.InvariantCulture, $" (+{inputPaths.Count - 1})"));
+            + (_sheet is not null ? " (A4 sheet)"
+                : inputPaths.Count == 1 ? ""
+                : string.Create(CultureInfo.InvariantCulture, $" (+{inputPaths.Count - 1})"));
         var desired = Path.Combine(Path.GetDirectoryName(first)!, name + ".pdf");
 
         // Saving compresses each bitmap with Flate into a buffer of about its size.
