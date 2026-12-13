@@ -133,6 +133,12 @@ No account, no telemetry, no uploads. At most once a day, after a conversion, Fl
 | **Send by** > Email (18 MB), WhatsApp (16 MB), Messenger (25 MB) | video | `clip (for email).mp4`, always under that size |
 | **Cut silence at start and end** | audio | `talk (trimmed).mp3` |
 | **Small file for voice** | audio | `talk (voice).mp3`, in mono, for speech |
+| **Clean up page photo** | pictures | `page (clean).jpg`: white paper without shadows, stamps and coloured ink kept |
+| **Resize** > Half size, 1920 px, 1280 px | pictures | `photo (resized).jpg`, never enlarged |
+| **Make square** > White edges, Blurred edges | pictures | `photo (square).jpg`, nothing cut off |
+| **Photos on one A4 page** > 2 per page, 4 per page | pictures | `card (A4 sheet).pdf`, such as both sides of an ID card |
+| **Keep pages…** | PDF | `report (pages).pdf` with the pages you type, such as `1-3, 5, 8-`, in that order |
+| The whole picture menu | `.jfif`, `.jpe` | The same as for `.jpg`, and **Convert to** > JPG without losing quality |
 
 Ideas are welcome in [issues](https://github.com/Suryvibegod/Flevert/issues); changes are in the [CHANGELOG](CHANGELOG.md).
 
