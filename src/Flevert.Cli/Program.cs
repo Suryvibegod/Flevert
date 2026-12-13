@@ -214,6 +214,14 @@ internal static class Program
             operation = needsTimes.WithPrompt(trims);
         }
 
+        // Keep pages… asks which pages the same way.
+        DialogKeepPagesPrompt? keepPages = null;
+        if (!headless && operation is PdfKeepPages needsPages)
+        {
+            keepPages = new DialogKeepPagesPrompt();
+            operation = needsPages.WithPrompt(keepPages);
+        }
+
         try
         {
             // Logs hold every path processed; keep the whole app-data folder private to this user, like the batch keys.
@@ -237,7 +245,8 @@ internal static class Program
             if (headless)
                 return batch(null, CancellationToken.None).GetAwaiter().GetResult().NoFailures ? Ok : SomeFilesFailed;
             // Alongside the batch, so it costs no time; asked about after the batch, if a newer version is out.
-            return BatchUi.Run(operation, leader.Pending, log, batch, UpdateOffer.Start(), (IBatchQuestion?)passwords ?? (IBatchQuestion?)watermarks ?? trims) ? Ok : SomeFilesFailed;
+            return BatchUi.Run(operation, leader.Pending, log, batch, UpdateOffer.Start(),
+                (IBatchQuestion?)passwords ?? (IBatchQuestion?)watermarks ?? (IBatchQuestion?)trims ?? keepPages) ? Ok : SomeFilesFailed;
         }
         finally
         {

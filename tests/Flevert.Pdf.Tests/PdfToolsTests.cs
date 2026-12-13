@@ -86,10 +86,11 @@ public sealed class PdfToolsTests
     public void Every_tool_is_placed_once_and_runs_by_its_id()
     {
         // v1.2.3: Add watermark… is in the Flevert menu, every other tool but extract text in the Shift-only menu, which
-        // also gets the PNG pictures of the pages.
+        // also gets the PNG pictures of the pages and, on Windows, Keep pages….
         var placed = MenuOperations.All.Where(op => op is Core.Menu.IMenuPlacement { Cascade: var cascade } && cascade == Core.Menu.MenuCascade.PdfTools).ToList();
 
-        Assert.Equal(PdfTools.All.Select(tool => tool.OperationId).Where(id => id is not "pdf.extract-text" and not "pdf.watermark").Append("pdf.to-png").Order(StringComparer.Ordinal),
+        Assert.Equal(PdfTools.All.Select(tool => tool.OperationId).Where(id => id is not "pdf.extract-text" and not "pdf.watermark").Append("pdf.to-png")
+                .Concat(OperatingSystem.IsWindows() ? ["pdf.keep-pages"] : []).Order(StringComparer.Ordinal),
             placed.Select(op => op.Id).Order(StringComparer.Ordinal));
         Assert.Single(MenuOperations.All, op => op.Id == "pdf.watermark");
         // Extract text is Convert to > Text; flevert.exe's catalog (the menus' operations) has every id once.

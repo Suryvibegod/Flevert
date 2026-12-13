@@ -179,15 +179,21 @@ public sealed partial class Qpdf
     /// those pages (<c>--empty --pages &lt;input&gt; &lt;range&gt; --</c>), as Merge writes, with nothing of the rest:
     /// what a part of a larger PDF should carry.
     /// </summary>
+    /// <param name="removeUnused">
+    /// Whether each page's resources lose what its content does not draw (<c>--remove-unreferenced-resources=yes</c>): many
+    /// PDFs list every picture on every page, and the pictures of the pages left out would stay in the file, unseen. By
+    /// default qpdf looks only where it sees pages sharing one list.
+    /// </param>
     /// <param name="pageRange">Page numbers and ranges separated by commas, nothing else (<see cref="IsPageRange"/>).</param>
     /// <exception cref="ArgumentException"><paramref name="pageRange"/> is not such a list.</exception>
     /// <exception cref="PdfException">As for <see cref="TransformAsync"/>.</exception>
     /// <exception cref="IOException">qpdf could not write <paramref name="outputPath"/>.</exception>
-    public async Task<bool> SelectPagesAsync(string inputPath, string pageRange, string outputPath, bool keepDocument, CancellationToken ct)
+    public async Task<bool> SelectPagesAsync(string inputPath, string pageRange, string outputPath, bool keepDocument, CancellationToken ct, bool removeUnused = false)
     {
         if (!IsPageRange(pageRange))
             throw new ArgumentException($"Not a list of pages: {pageRange}", nameof(pageRange));
-        string[] options = keepDocument ? [KeepStreamsAsTheyAre] : [KeepStreamsAsTheyAre, "--empty", "--pages"];
+        string[] streams = removeUnused ? [KeepStreamsAsTheyAre, "--remove-unreferenced-resources=yes"] : [KeepStreamsAsTheyAre];
+        string[] options = keepDocument ? streams : [.. streams, "--empty", "--pages"];
         string[] lines = keepDocument
             ? [inputPath, PagesOption, PrimaryInput, pageRange, EndOfPages, outputPath]
             : [inputPath, pageRange, EndOfPages, outputPath];

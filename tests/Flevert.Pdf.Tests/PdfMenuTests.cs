@@ -48,16 +48,16 @@ public sealed class PdfMenuTests
         Assert.Equal(@"""C:\Program Files\Flevert\icons\toolbox.ico"",0", _registry.GetValue(entry, "Icon"));
 
         Assert.Equal(
-            ["Remove blank pages", "Add page numbers", "Print layout", "Fit pages to A4", "Lock filled forms", "Split by size", "Convert to PNG images", "Extract images", "Make searchable (OCR)"],
+            ["Remove blank pages", "Add page numbers", "Print layout", "Fit pages to A4", "Lock filled forms", "Split by size", "Convert to PNG images", "Extract images", "Make searchable (OCR)", "Keep pages…"],
             Labels(@"Flevert.Menu.pdf.tools\shell"));
         Assert.Equal(
-            ["pdf.remove-blank-pages", "pdf.page-numbers", "pdf.fit-a4", "pdf.flatten", "pdf.to-png", "pdf.extract-images", "pdf.make-searchable"],
+            ["pdf.remove-blank-pages", "pdf.page-numbers", "pdf.fit-a4", "pdf.flatten", "pdf.to-png", "pdf.extract-images", "pdf.make-searchable", "pdf.keep-pages"],
             Commands(@"Flevert.Menu.pdf.tools\shell"));
         Assert.Equal(["2 pages per sheet", "4 pages per sheet"], Labels(@"Flevert.Menu.pdf.tools\Print layout\shell"));
         Assert.Equal(["pdf.n-up-2", "pdf.n-up-4"], Commands(@"Flevert.Menu.pdf.tools\Print layout\shell"));
         Assert.Equal(["Under 10 MB", "Under 25 MB"], Labels(@"Flevert.Menu.pdf.tools\Split by size\shell"));
         Assert.Equal(["pdf.split-10mb", "pdf.split-25mb"], Commands(@"Flevert.Menu.pdf.tools\Split by size\shell"));
-        Assert.Equal(13, CountEntries(@"Flevert.Menu.pdf.tools\shell"));
+        Assert.Equal(14, CountEntries(@"Flevert.Menu.pdf.tools\shell"));
     }
 
     [Fact]
