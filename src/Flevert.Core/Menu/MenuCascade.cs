@@ -21,8 +21,11 @@ public sealed record MenuCascade(string Verb, string Title, string KeySuffix, st
     /// <summary>The second menu of a video (docs/specs/media.md, v1.5.0): the first one has no room left for its tools.</summary>
     public static MenuCascade VideoTools { get; } = new(MenuInstaller.Title + ".VideoTools", "Flevert: more video tools", ".videotools", "toolbox", ShiftOnly: true);
 
+    /// <summary>The second menu of a picture (docs/specs/picture-tools.md): its first one is full too.</summary>
+    public static MenuCascade PictureTools { get; } = new(MenuInstaller.Title + ".PictureTools", "Flevert: more picture tools", ".picturetools", "toolbox", ShiftOnly: true);
+
     /// <summary>Every cascade Flevert writes, in the order Explorer shows them (by key name).</summary>
-    public static IReadOnlyList<MenuCascade> All { get; } = [Main, PdfTools, VideoTools];
+    public static IReadOnlyList<MenuCascade> All { get; } = [Main, PictureTools, PdfTools, VideoTools];
 }
 
 /// <summary>An operation in a cascade of its own rather than under Flevert, such as the PDF tools.</summary>
