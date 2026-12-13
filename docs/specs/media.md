@@ -10,7 +10,7 @@ Video quay điện thoại quá nặng để gửi, định dạng không mở �
 
 ### User stories (ưu tiên từ trên xuống)
 
-1. Video 2 phút quay iPhone (MOV, HEVC, 400 MB) → **Compress > Under 25 MB** → MP4 dưới 25 MB, gửi được qua Messenger, xem được trên mọi máy (Discord bản miễn phí chỉ nhận 10 MB: dùng Under 10 MB). (Gmail tính giới hạn 25 MB sau khi mã hóa base64, nên file gốc chỉ nên tới khoảng 18 MB: gửi email là việc của "For email" ở v1.3.1.)
+1. Video 2 phút quay iPhone (MOV, HEVC, 400 MB) → **Compress > Under 25 MB** → MP4 dưới 25 MB, gửi được qua Messenger, xem được trên mọi máy (Discord bản miễn phí chỉ nhận 10 MB: dùng Under 10 MB). (Gmail tính giới hạn 25 MB sau khi mã hóa base64, nên file gốc chỉ nên tới khoảng 18 MB: gửi email là việc của "For email" ở v1.5.0.)
 2. MOV/MKV/WEBM không mở được → **Convert to > MP4** (H.264 + AAC, chạy mọi nơi).
 3. Lấy nhạc/tiếng từ video → **Extract audio > MP3**.
 4. Đổi định dạng audio: FLAC/WAV/M4A/OGG/OPUS/WMA → MP3, M4A, FLAC, WAV…
@@ -197,15 +197,17 @@ docs/adr/0009-…                → bản dựng ffmpeg (GPL hay LGPL) và ngh�
 
 ---
 
-# v1.3.1: công cụ video và âm thanh thêm
+# v1.5.0: công cụ video và âm thanh thêm
 
-Trạng thái: **đã chốt** (2026-10-20). Người dùng giao maintainer tự quyết, nên các quyết định được ghi ngay trong spec, không qua bước hỏi.
+Trạng thái: **đã chốt** (2026-10-20), **sửa lúc bắt đầu làm** (2026-12-14: số phiên bản, nhánh, menu Shift, bỏ các tùy chọn không có chỗ trong menu; xem "Đã quyết khi làm"). Người dùng giao maintainer tự quyết, nên các quyết định được ghi ngay trong spec, không qua bước hỏi.
 
-**Nhánh:** `feat/v0.3.1-media`, tạo từ `main` sau khi v1.3.0 được gộp. Dùng lại cơ chế mũi tên thứ hai của v1.2.2 ("Flevert PDF tools ▸") và kiểu ô nhập của hộp thoại mật khẩu.
+**Số phiên bản:** phần này trước đây ghi là v1.3.1. Bản đó chưa từng phát hành: sau v1.3.0 là v1.4.0 (OCR, Linux), và bản thêm tính năng mang số 1.x.0, nên phần này ra ở **v1.5.0**. Tài liệu cũ nhắc "v1.3.1" của media là nói phần này.
 
-**Thứ tự phát hành:** v0.2.1 → v1.2.2 → v1.3.0 → v1.3.1. Mọi quy tắc của v1.3.0 vẫn áp dụng: tiến trình riêng, whitelist giao thức và demuxer, chọn luồng, bỏ GPS, giới hạn, `.partial`.
+**Nhánh:** `feat/media-tools`, tạo từ `main` sau v1.4.0. Plan và todo: [tasks/media-tools/](../../tasks/media-tools/plan.md). Dùng lại cơ chế menu Shift của v1.2.3 ("Flevert: more PDF tools", pdf.md) và kiểu ô nhập của hộp thoại mật khẩu.
 
-## Objective (v1.3.1)
+**Thứ tự phát hành:** v1.3.0 → v1.4.0 → v1.5.0. Mọi quy tắc của v1.3.0 vẫn áp dụng: tiến trình riêng, whitelist giao thức và demuxer, chọn luồng, bỏ GPS, giới hạn, `.partial`.
+
+## Objective (v1.5.0)
 
 Người dùng điện thoại ở Việt Nam hay làm vài việc với video và ghi âm mà v1.3.0 chưa có:
 - cắt lấy đoạn cần gửi;
@@ -216,7 +218,7 @@ Người dùng điện thoại ở Việt Nam hay làm vài việc với video v
 - ghép mấy clip một chuyến đi thành một video;
 - nén đúng giới hạn của nơi sẽ gửi.
 
-v1.3.1 thêm các việc đó, vẫn bằng chuột phải và preset, chạy trên máy.
+v1.5.0 thêm các việc đó, vẫn bằng chuột phải và preset, chạy trên máy.
 
 ## Nguồn tham khảo (khảo sát 2026-10-20)
 
@@ -239,19 +241,19 @@ v1.3.1 thêm các việc đó, vẫn bằng chuột phải và preset, chạy tr
 
 Ghi nguồn ở ADR của media và trong commit message khi lấy tham số hay code.
 
-## Sửa cho v1.3.0 (làm trong nhánh v1.3.0 nếu chưa phát hành, không thì ở v1.3.1)
+## Sửa cho v1.3.0 (đã làm trong v1.3.0)
 
 **Gmail tính giới hạn 25 MB sau khi mã hóa base64**, tức file tăng khoảng một phần ba, nên file gốc chỉ nên tới khoảng **18 MB**. Nguồn: fast.io, compresto.app, compress.lol, kiểm 2026-10-20. Gmail không báo lỗi khi vượt: nó thay file đính kèm bằng link Google Drive.
 
 Hệ quả cho v1.3.0:
 - User story 1 và mọi lời nhắc tới Gmail không hứa "Under 25 MB gửi được qua Gmail". Ví dụ đúng là Messenger.
-- Gửi email là việc của mục "For email" ở v1.3.1.
+- Gửi email là việc của mục "For email" ở v1.5.0.
 
 ## Menu (≤ 16 mục mỗi mũi tên): thuần chuột phải
 
-Người dùng chốt ngày 2026-10-20: Flevert chỉ là menu chuột phải, **không có cửa sổ chọn công cụ**. Mỗi loại file được tối đa 16 mục trong một mũi tên (Explorer tính cả cây con). Hết chỗ thì thêm **mũi tên thứ hai** cho loại file đó, như "Flevert PDF tools ▸" của v1.2.2.
+Người dùng chốt ngày 2026-10-20: Flevert chỉ là menu chuột phải, **không có cửa sổ chọn công cụ**. Mỗi loại file được tối đa 16 mục trong một mũi tên (Explorer tính cả cây con). Hết chỗ thì thêm **mũi tên thứ hai** cho loại file đó, **chỉ hiện khi giữ Shift + chuột phải**, như "Flevert: more PDF tools ▸" của v1.2.3: menu thường luôn chỉ có một dòng Flevert.
 
-Hộp thoại chỉ được dùng khi người dùng phải tự gõ chữ. Ở v1.3.1 chỉ có một: ô nhập thời điểm bắt đầu/kết thúc của Trim, cùng kiểu với ô nhập mật khẩu.
+Hộp thoại chỉ được dùng khi người dùng phải tự gõ chữ. Ở v1.5.0 chỉ có một: ô nhập thời điểm bắt đầu/kết thúc của Trim, cùng kiểu với ô nhập mật khẩu.
 
 Theo nguyên tắc menu của v1.2.2: việc hay làm đứng trên, tên là lời thường, có icon Fluent.
 
@@ -265,7 +267,7 @@ Theo nguyên tắc menu của v1.2.2: việc hay làm đứng trên, tên là l�
 [icon] Remove hidden info                                                                        (1)   ≤ 16
 ```
 
-**Video, mũi tên thứ hai "Flevert video tools ▸"** (16):
+**Video, mũi tên thứ hai "Flevert: more video tools ▸"**, chỉ hiện khi giữ Shift + chuột phải (16):
 
 ```
 [icon] Trim ▸            Keep the first 30 s · Keep the first 60 s · Choose start and end…     (4)
@@ -288,8 +290,9 @@ Theo nguyên tắc menu của v1.2.2: việc hay làm đứng trên, tên là l�
 [icon] Small file for voice                                                                      (1)   ≤ 15
 ```
 
-- Mũi tên thứ hai được ghi và gỡ như mũi tên chính: cùng cách ghi registry, cùng lưới an toàn khi gỡ, cùng test. Dùng lại cơ chế đã làm cho "Flevert PDF tools" ở v1.2.2.
-- Lật video (Flip), đổi tốc độ 2× / 0.5× và GIF từ một đoạn giữa video: **ra ngoài v1.3.1**, vì mũi tên video tools đã đủ 16 mục. Để lại cho bản sau.
+- Mũi tên thứ hai là `MenuCascade.VideoTools` (`ShiftOnly: true`, giá trị `Extended` của verb), khóa `shell\Flevert.VideoTools`. Nó được ghi và gỡ như mũi tên chính và như `MenuCascade.PdfTools`: cùng cách ghi registry, cùng lưới an toàn khi gỡ, cùng test.
+- Menu âm thanh còn chỗ, nên mọi công cụ âm thanh ở menu thường, không cần Shift.
+- Lật video (Flip), đổi tốc độ 2× / 0.5× và GIF từ một đoạn giữa video: **ra ngoài v1.5.0**, vì mũi tên thứ hai đã đủ 16 mục. Để lại cho bản sau.
 
 ## Yêu cầu
 
@@ -298,7 +301,7 @@ Mỗi công cụ: op-id riêng, tên output theo quy tắc của core, chạy đ
 | op-id | Tên | Output | Cách làm |
 |---|---|---|---|
 | `video.trim-30`, `video.trim-60`, `video.trim` | Trim > Keep the first 30 s / 60 s / Choose start and end… | `<tên> (trimmed).mp4` | Xem mục "Trim" ngay dưới bảng. |
-| `video.rotate-right` / `-left` / `-180` | Rotate | `<tên> (rotated).<đuôi>` | Mặc định **không mã hóa lại**: tùy chọn đầu vào `-display_rotation`/`-display_hflip` với `-c copy`, tính từ góc ffprobe đọc được. MKV/AVI/WEBM: mã hóa lại bằng `transpose`/`hflip,vflip`. Tùy chọn "Re-encode" cho ứng dụng cũ bỏ qua metadata xoay. |
+| `video.rotate-right` / `-left` / `-180` | Rotate | `<tên> (rotated).<đuôi>` | MP4, MOV, M4V, 3GP: **không mã hóa lại**, tùy chọn đầu vào `-display_rotation` với `-c copy`, tính từ góc ffprobe đọc được; đuôi giữ nguyên. Nguồn khác (MKV, WEBM, AVI, WMV, MTS, M2TS): mã hóa lại bằng `transpose`/`hflip,vflip`, ra `.mp4`. Không có tùy chọn "Re-encode" (xem "Đã quyết khi làm"). |
 | `video.mute` | Remove sound | `<tên> (no sound).<đuôi>` | `-map 0:v:0 -an -c:v copy`, giữ quy tắc bỏ GPS. Video không có tiếng → skipped. |
 | `video.normalize`, `audio.normalize` | Make volume even | `<tên> (even volume).<đuôi>` | Xem mục "Make volume even" ngay dưới bảng. |
 | `video.frame-jpg` | Save a frame as JPG | `<tên> (frame).jpg` | Xem mục "Save a frame" ngay dưới bảng. |
@@ -311,7 +314,7 @@ Mỗi công cụ: op-id riêng, tên output theo quy tắc của core, chạy đ
 **Trim** (`video.trim`):
 - Hai mục cắt sẵn: giữ 30 s đầu, giữ 60 s đầu (không hỏi gì). Mục "Choose start and end…" mở ô nhập nhỏ kiểu hộp thoại mật khẩu: hai ô "Start" và "End" (mm:ss), một câu trả lời cho cả lô.
 - Mặc định **chính xác** (mã hóa lại theo chuỗi MP4 của v1.3.0, `-ss` đặt trước `-i`).
-- Tùy chọn "Fast" (`-c copy`): nói rõ là chỉ cắt được ở keyframe, có thể lệch một giây hoặc hơn.
+- Không có chế độ "Fast" (`-c copy`, chỉ cắt được ở keyframe nên lệch một giây hoặc hơn); lý do ở "Đã quyết khi làm".
 
 **Make volume even** (`video.normalize`, `audio.normalize`):
 - Lượt 1: `loudnorm=I=-16:TP=-1.5:LRA=11:print_format=json -f null`, rồi đọc JSON.
@@ -320,7 +323,7 @@ Mỗi công cụ: op-id riêng, tên output theo quy tắc của core, chạy đ
 - Preset: giọng nói −16 LUFS (mặc định), video −14 LUFS. Nguồn: ffmpeg-normalize (MIT).
 
 **Save a frame** (`video.frame-jpg`):
-- Tùy chọn vị trí: start, middle (mặc định), "best" (`thumbnail=n=100`).
+- Khung lấy ở **giữa video**. Không có lựa chọn vị trí khác (đầu video, "best" bằng `thumbnail=n=100`); lý do ở "Đã quyết khi làm".
 - Lệnh: `-ss T -i file:… -frames:v 1 -update 1 -q:v 2`; xoay đúng chiều; HDR thì tone-map như v1.3.0.
 - **Muxer image2 đọc `%` trong tên output**, nên luôn ghi ra tên tạm cố định rồi đổi tên. Không bao giờ để tên file của người dùng nằm trong mẫu tên.
 
@@ -331,7 +334,19 @@ Mỗi công cụ: op-id riêng, tên output theo quy tắc của core, chạy đ
 - **Thứ tự:** sắp theo `creation_time` (thời điểm quay), rồi theo tên. Thứ tự Explorer gửi file không đáng tin.
 - **Giới hạn:** tối đa 50 file và 12 giờ tổng; timeout bằng tổng thời lượng × 6 + 60 s.
 
-## Bảo mật (thêm cho v1.3.1)
+### Đã quyết khi làm (2026-12-14)
+
+Flevert không có cửa sổ tùy chọn và mũi tên thứ hai đã đủ 16 mục, nên mỗi công cụ chỉ có một cách làm, là cách cho kết quả đúng mà không cần giải thích:
+
+| Việc | Quyết định | Vì sao |
+|---|---|---|
+| Trim chế độ "Fast" | Không làm; Trim luôn chính xác, mã hóa lại | Cắt ở keyframe có thể lệch hơn một giây: người dùng chọn 00:10 mà nhận đoạn bắt đầu từ 00:08 sẽ coi là lỗi. Không có chỗ nào để hỏi hay giải thích. Đổi lại: chậm hơn chép luồng |
+| Rotate tùy chọn "Re-encode" | Không làm | Không có chỗ hỏi. MP4/MOV/M4V/3GP giữ nguyên gói video: nhanh và không giảm chất lượng. Đổi lại: ứng dụng cũ bỏ qua metadata xoay vẫn hiện chiều cũ; khi đó người dùng có thể chạy `Compress` trên bản đã xoay (mã hóa lại thì hình được dựng thẳng) |
+| Rotate với MKV, WEBM, AVI, WMV, MTS, M2TS | Mã hóa lại, ra MP4 | Không trông vào việc trình xem đọc góc xoay trong các container này; MP4 với hình đã dựng thẳng mở được mọi nơi |
+| Save a frame: vị trí | Luôn lấy khung giữa video | Một mục menu, một kết quả đoán trước được; khung đầu hay là màn đen hoặc tiêu đề. Ai cần thời điểm khác thì Trim trước |
+| Menu thứ hai | Chỉ hiện khi giữ Shift | Người dùng chốt với PDF ở v1.2.3: hai dòng Flevert cạnh nhau là rối |
+
+## Bảo mật (thêm cho v1.5.0)
 
 - Tên file có `%` (image2, segment): luôn ghi ra tên tạm cố định rồi đổi tên. Test với file tên `50%off.mp4`.
 - Ghép nhiều file: filter concat với nhiều `-i`, không bao giờ dùng demuxer concat hay danh sách file. Giới hạn số file, tổng thời lượng và bộ nhớ (trần 4 GB mỗi tiến trình như v1.3.0).
@@ -339,9 +354,9 @@ Mỗi công cụ: op-id riêng, tên output theo quy tắc của core, chạy đ
 - Không dùng filter đọc file (`subtitles=`, `movie=`), nên **burn phụ đề** để sau. Cách an toàn duy nhất là Flevert tự đọc SRT rồi vẽ bằng `drawtext`.
 - `loudnorm`, `silencedetect`: đọc kết quả JSON và log của ffmpeg có giới hạn kích thước (1 MB như mọi output của `ExternalTool`).
 
-## Ngoài phạm vi v1.3.1 (để sau)
+## Ngoài phạm vi v1.5.0 (để sau)
 
-- Split thành nhiều phần (v1.3.2).
+- Split thành nhiều phần.
 - MP4 nhanh không mã hóa lại khi nguồn đã là H.264/AAC: cải tiến nội bộ, xét ở bản hiệu năng.
 - Nhạc chuông `.m4r`.
 - Motion Photo → MP4 (module ảnh).
@@ -350,7 +365,7 @@ Mỗi công cụ: op-id riêng, tên output theo quy tắc của core, chạy đ
 - Tìm chất lượng theo VMAF.
 - Giữ HDR, AI upscale.
 
-## Testing Strategy (v1.3.1)
+## Testing Strategy (v1.5.0)
 
 - Test viết trước và thấy đỏ.
 - Fixture sinh bằng ffmpeg (`lavfi`), không dùng video cá nhân:
@@ -368,14 +383,14 @@ Mỗi công cụ: op-id riêng, tên output theo quy tắc của core, chạy đ
   - output ghép dài bằng tổng và đúng thứ tự;
   - cỡ < giới hạn của preset;
   - không còn GPS.
-- Ô nhập thời điểm của Trim: test logic không cần UI; UI Automation cho tên trợ năng. MenuProbe: mỗi mũi tên ≤ 16 mục, mũi tên thứ hai gỡ sạch khi gỡ cài.
+- Ô nhập thời điểm của Trim: test logic không cần UI; UI Automation cho tên trợ năng. MenuProbe: mỗi mũi tên ≤ 16 mục, mũi tên thứ hai chỉ hiện với `list --shift` và gỡ sạch khi gỡ cài.
 - Đo tốc độ, ghi vào todo: xoay không mã hóa lại ≤ 2 s cho 400 MB; trim chính xác 30 s ≤ 2× thời gian thực.
 
-## Success Criteria (v1.3.1)
+## Success Criteria (v1.5.0)
 
-1. Hai mũi tên của video ("Flevert", "Flevert video tools") và mũi tên của âm thanh đúng bố cục, mỗi mũi tên ≤ 16 mục, có icon; mọi mục chạy thẳng từ menu cho 1 file và cho nhiều file; gỡ cài không để lại mũi tên nào.
-2. Trim chính xác: đoạn 00:10–00:40 ra dài 30,0 ± 0,1 s. Fast mode báo rõ có thể lệch.
-3. Xoay video quay dọc: không mã hóa lại (gói video trùng hash), trình xem Windows hiện đúng chiều.
+1. Hai mũi tên của video ("Flevert", và "Flevert: more video tools" chỉ khi giữ Shift) và mũi tên của âm thanh đúng bố cục, mỗi mũi tên ≤ 16 mục, có icon; mọi mục chạy thẳng từ menu cho 1 file và cho nhiều file; gỡ cài không để lại mũi tên nào.
+2. Trim chính xác: đoạn 00:10–00:40 ra dài 30,0 ± 0,1 s.
+3. Xoay video quay dọc: MP4/MOV/M4V/3GP không mã hóa lại (gói video trùng hash), nguồn khác ra MP4; trình xem Windows hiện đúng chiều.
 4. Make volume even: output đạt −16 ± 1 LUFS; video không bị mã hóa lại.
 5. Merge 3 clip khác thông số: một video, thời lượng bằng tổng ± 0,2 s, theo thứ tự thời điểm quay. Không có demuxer concat trong mọi lệnh ffmpeg (test đọc dòng lệnh).
 6. For email / WhatsApp / Messenger: output < 18 / 16 / 25 × 1 000 000 byte.
