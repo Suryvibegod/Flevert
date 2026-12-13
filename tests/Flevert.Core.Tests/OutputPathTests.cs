@@ -567,7 +567,10 @@ public sealed class OutputPathTests : IDisposable
             scanner?.Dispose();
         }
 
-        Assert.True(timer.Elapsed < TimeSpan.FromSeconds(1.5), $"{timer.Elapsed}");
+        // Against the 30 s the rename would otherwise be retried for, not against how fast a machine gets from the cancel
+        // to deleting the folder: a busy CI runner took 2.3 s for that. The exception above already says the cancel ended
+        // the wait (left alone, the wait ends in an IOException that keeps the pages).
+        Assert.True(timer.Elapsed < TimeSpan.FromSeconds(10), $"{timer.Elapsed}");
     }
 
     // Out of sight while it is written, so Explorer does not open its pages for a folder thumbnail, and out of the search

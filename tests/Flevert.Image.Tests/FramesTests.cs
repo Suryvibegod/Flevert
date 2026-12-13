@@ -40,8 +40,11 @@ public sealed class FramesTests : IDisposable
             frames.Write(input, MagickFormat.Gif);
         }
 
+        // With a memory budget of its own: its estimate asks for all of the budget, and on the one every test class
+        // shares it queued behind the other classes' pictures, which is what the clock then measured (6.3 s once).
+        var op = new BudgetedOperation(new ImageConvert(".webp", MagickFormat.WebP, quality: 90), new MemoryBudget(MemoryBudget.Shared.Capacity));
         var timer = System.Diagnostics.Stopwatch.StartNew();
-        var error = await Assert.ThrowsAnyAsync<Exception>(() => Op("image.to-webp").RunAsync(input, CancellationToken.None));
+        var error = await Assert.ThrowsAnyAsync<Exception>(() => op.RunAsync(input, CancellationToken.None));
 
         Assert.Contains("too large", error.Message, StringComparison.Ordinal);
         Assert.True(timer.Elapsed < TimeSpan.FromSeconds(5), $"took {timer.Elapsed}");
