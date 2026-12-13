@@ -47,15 +47,36 @@ public sealed class MediaMenuTests
         Assert.Equal(15, CountEntries($@"Flevert.Menu{extension}\shell"));
     }
 
+    [Fact]
+    public void A_video_gets_its_other_tools_in_a_second_menu_of_16_entries_shown_only_with_shift()
+    {
+        // docs/specs/media.md, v1.5.0, "Menu".
+        foreach (var extension in MediaJob.VideoExtensions)
+        {
+            var entry = $@"SystemFileAssociations\{extension}\shell\Flevert.VideoTools";
+            Assert.Equal("Flevert: more video tools", _registry.GetValue(entry, "MUIVerb"));
+            Assert.NotNull(_registry.GetValue(entry, "Extended"));
+            Assert.Null(_registry.GetValue($@"SystemFileAssociations\{extension}\shell\Flevert", "Extended"));
+            var menu = $"Flevert.Menu{extension}.videotools";
+            Assert.Equal(["Trim", "Rotate", "Remove sound", "Make volume even", "Save a frame as JPG", "Merge videos", "Send by"], Labels($@"{menu}\shell"));
+            Assert.Equal(["Keep the first 30 s", "Keep the first 60 s", "Choose start and end…"], Labels($@"{menu}\Trim\shell"));
+            Assert.Equal(["Right 90°", "Left 90°", "180°"], Labels($@"{menu}\Rotate\shell"));
+            Assert.Equal(["Email (18 MB)", "WhatsApp (16 MB)", "Messenger (25 MB)"], Labels($@"{menu}\Send by\shell"));
+            Assert.Equal(16, CountEntries($@"{menu}\shell"));
+        }
+    }
+
     [Theory]
     [InlineData(".mp3", new[] { "M4A", "WAV", "FLAC", "OGG", "Opus" })]
     [InlineData(".flac", new[] { "MP3", "M4A", "WAV", "OGG", "Opus" })]
     [InlineData(".m4a", new[] { "MP3", "WAV", "FLAC", "OGG", "Opus" })]
     [InlineData(".aac", new[] { "MP3", "M4A", "WAV", "FLAC", "OGG", "Opus" })]
     [InlineData(".wma", new[] { "MP3", "M4A", "WAV", "FLAC", "OGG", "Opus" })]
-    public void An_audio_file_gets_convert_to_with_every_other_type(string extension, string[] targets)
+    public void An_audio_file_gets_convert_to_with_every_other_type_then_the_audio_tools(string extension, string[] targets)
     {
-        Assert.Equal(["Convert to"], Labels($@"Flevert.Menu{extension}\shell"));
+        Assert.Equal(["Convert to", "Make volume even", "Merge into one file", "Trim", "Cut silence at start and end", "Small file for voice"],
+            Labels($@"Flevert.Menu{extension}\shell"));
+        Assert.Equal(["Keep the first 30 s", "Keep the first 60 s", "Choose start and end…"], Labels($@"Flevert.Menu{extension}\Trim\shell"));
         Assert.Equal(targets, Labels($@"Flevert.Menu{extension}\Convert to\shell"));
         Assert.Equal(
             [.. targets.Select(target => $"\"{Exe}\" run audio.to-{target.ToLowerInvariant()} \"%1\"")],
@@ -66,7 +87,7 @@ public sealed class MediaMenuTests
     public void Every_entry_at_the_top_of_a_media_menu_has_an_icon_and_the_choices_inside_have_none()
     {
         // The menu principles of 1.2.2 (docs/specs/pdf.md, v1.2.2, "Menu"): an icon for each group and single action.
-        foreach (var extension in MediaJob.VideoExtensions.Concat(MediaJob.AudioExtensions))
+        foreach (var extension in MediaJob.VideoExtensions.Concat(MediaJob.AudioExtensions).Concat(MediaJob.VideoExtensions.Select(e => e + ".videotools")))
         {
             foreach (var verb in _registry.Children($@"Flevert.Menu{extension}\shell"))
             {
@@ -118,6 +139,8 @@ public sealed class MediaMenuTests
         {
             var entries = CountEntries($@"Flevert.Menu{extension}\shell");
             Assert.True(entries <= 16, $"{extension}: {entries} entries in the Flevert menu");
+            entries = CountEntries($@"Flevert.Menu{extension}.videotools\shell");
+            Assert.True(entries <= 16, $"{extension}: {entries} entries in Flevert: more video tools");
         }
     }
 

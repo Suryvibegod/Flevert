@@ -429,9 +429,13 @@ try {
     Assert ($null -ne (Get-ItemProperty "$associations\.pdf\shell\Flevert.Tools").PSObject.Properties['Extended']) 'the second PDF menu appears only with Shift'
     Assert ($null -eq (Get-ItemProperty "$associations\.pdf\shell\Flevert").PSObject.Properties['Extended']) 'the Flevert menu appears without Shift'
     Assert (@(MenuCommands '.pdf.tools' | Where-Object { $_ -like '* run pdf.remove-blank-pages *' }).Count -eq 1) 'Flevert: more PDF tools removes blank pages'
-    # Every entry at the top of both PDF menus, and of the video and audio menus, has an icon, installed beside flevert.exe
+    foreach ($second in @(@('.mp4', 'VideoTools', 'Flevert: more video tools'), @('.jpg', 'PictureTools', 'Flevert: more picture tools'))) {
+        $entry = Get-ItemProperty "$associations\$($second[0])\shell\Flevert.$($second[1])" -ErrorAction SilentlyContinue
+        Assert ($entry.MUIVerb -eq $second[2] -and $null -ne $entry.PSObject.Properties['Extended']) "$($second[0]) files have the second menu, $($second[2]), only with Shift"
+    }
+    # Every entry at the top of both PDF menus, and of the video, audio and second picture and video menus, has an icon, installed beside flevert.exe
     # (docs/specs/pdf.md, v0.2.2; docs/specs/media.md, "Menu").
-    $icons = @(Get-ChildItem "$classes\Flevert.Menu.pdf\shell", "$classes\Flevert.Menu.pdf.tools\shell", "$classes\Flevert.Menu.mp4\shell", "$classes\Flevert.Menu.mp3\shell" | ForEach-Object { $_.GetValue('Icon') })
+    $icons = @(Get-ChildItem "$classes\Flevert.Menu.pdf\shell", "$classes\Flevert.Menu.pdf.tools\shell", "$classes\Flevert.Menu.mp4\shell", "$classes\Flevert.Menu.mp3\shell", "$classes\Flevert.Menu.mp4.videotools\shell", "$classes\Flevert.Menu.jpg.picturetools\shell" | ForEach-Object { $_.GetValue('Icon') })
     Assert ($icons.Count -gt 0 -and @($icons | Where-Object { -not ($_ -and (Test-Path -LiteralPath ($_ -replace '^"(.*)",0$', '$1'))) }).Count -eq 0) "every entry of the .pdf, .mp4 and .mp3 menus shows an icon from $app\icons ($($icons.Count))"
     Assert (@(MenuCommands '.mp4' | Where-Object { $_ -like '* run video.compress-under-25mb *' }).Count -eq 1) 'the .mp4 menu compresses a video under 25 MB'
     $menuCount = @(MenuKeys).Count
