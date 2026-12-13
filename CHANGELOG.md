@@ -4,6 +4,20 @@ All notable changes to Flevert are listed here. The format follows [Keep a Chang
 
 ## [Unreleased]
 
+More tools for videos and audio, for version 1.5.0.
+
+### Added
+
+- Hold **Shift**, right-click a video and choose **Flevert: more video tools**:
+  - **Trim**: keep the first 30 or 60 seconds, or choose the start and the end. The cut is at exactly those times, so the video is encoded again, as MP4.
+  - **Rotate** right, left or by 180°. MP4, MOV, M4V and 3GP videos keep their quality, because only the direction they are shown in changes; an old player that ignores it still shows them as before. Other videos are encoded again, as MP4.
+  - **Remove sound**: a silent copy, with the picture untouched.
+  - **Make volume even**: quiet and loud recordings come out equally loud, with the picture untouched.
+  - **Save a frame as JPG**, from the middle of the video.
+  - **Merge videos**: the videos you selected, up to 50, as one MP4, in the order they were filmed, or by name if the files do not say when. They may differ in size and frame rate, and some may have no sound.
+  - **Send by** > **Email (18 MB)**, **WhatsApp (16 MB)** or **Messenger (25 MB)**, always under that size, or a message that the video is too long to fit.
+- Right-click an audio file and choose **Flevert**: **Make volume even**, **Merge into one file** (M4A), **Trim**, **Cut silence at start and end**, and **Small file for voice** (a mono MP3 for speech).
+
 ## [1.4.0] - 2026-10-25
 
 Text from pictures and scans, in Vietnamese and English, read on your PC.
