@@ -24,7 +24,7 @@ Ngoài ra ảnh `.jfif` (JPEG mà trình duyệt trên Windows hay lưu) có men
 
 - **Clean up page photo:** giấy xám, bóng đổ thành nền trắng; chữ đậm, dấu đỏ và mực xanh giữ màu; giữ cỡ và chiều ảnh; bỏ GPS. Vùng tối lớn (ảnh in trên trang) không bị làm trắng.
 - **Resize:** số là cạnh dài; không bao giờ phóng to (ảnh đã nhỏ thì bỏ qua và nói rõ).
-- **Make square:** không cắt gì; phần thêm là màu trắng hoặc chính ảnh làm mờ.
+- **Make square:** không cắt gì; phần thêm là màu trắng hoặc chính ảnh làm mờ. Cạnh vuông là cạnh dài; quá 4096 px thì khung không vượt hai lần số điểm ảnh của ảnh và 20.000 px, ảnh được thu nhỏ cho vừa (ảnh panorama), để không vượt ngân sách bộ nhớ.
 - **Photos on one A4 page:** chủ yếu cho hai mặt giấy tờ tùy thân trên một trang; A4 đứng, theo thứ tự file; một ảnh hỏng thì không ghi gì và nêu tên ảnh đó.
 - **Keep pages…:** gõ `1-3, 5, 8-`; giữ đúng thứ tự gõ. Chữ gõ được phân tích thành số rồi mới dựng lại tham số cho qpdf, không chuyển nguyên văn.
 - Quy tắc chung của core và image vẫn áp dụng: ghi nguyên tử, trần bộ nhớ, không ghi gì khi lỗi.
