@@ -156,6 +156,97 @@ public sealed class PdfKeepPagesTests : IDisposable
         Assert.DoesNotContain("60 0 0 60", text, StringComparison.Ordinal);
     }
 
+    [Theory]
+    [InlineData("KEPTVALUE", "(DROPPEDVALUE)", "DROPPEDVALUE", false)]
+    [InlineData("KEPTVALUE", "<FEFF004401AF1EDF006E0067>", "Dưởng", false)] // UTF-16, as form fillers store Vietnamese
+    [InlineData("KEPTVALUE", "(DROPPEDVALUE)", "DROPPEDVALUE", true)] // in object streams
+    [InlineData(null, "(DROPPEDVALUE)", "DROPPEDVALUE", false)] // the kept field is not filled in, and has no drawing
+    public async Task The_answers_of_a_dropped_page_do_not_stay_with_a_field_of_their_group(string? kept, string dropped, string droppedText, bool packed)
+    {
+        // qpdf copies a kept page's field with its whole group: form.a brings form.b of the other page, answer included.
+        var input = _dir.Combine(packed ? "plain.pdf" : "form.pdf");
+        WriteGroupedForm(input, kept, dropped);
+        if (packed)
+        {
+            var plain = input;
+            input = _dir.Combine("form.pdf");
+            await Qpdf.NextToApp.TransformAsync(plain, input, ["--object-streams=generate"], CancellationToken.None);
+        }
+
+        using var logs = new TempDir();
+        var outcome = await new Runner(new RunLog(logs.Path)).RunAsync(
+            Op(new FakePrompt(new KeepPagesAnswer("1", 1))), [input], null, CancellationToken.None);
+
+        var result = Assert.Single(outcome.Results);
+        Assert.True(result.Succeeded, result.Error);
+        Assert.Equal(PdfKeepPages.FormNote, result.Note);
+        Assert.Equal([101], PageWidths(result.Output!));
+        var text = await QdfText(result.Output!);
+        // Every string of the file as text, whatever its encoding.
+        var objects = System.Text.RegularExpressions.Regex.Unescape((await QpdfObjects(result.Output!)).GetRawText());
+        foreach (var gone in new[] { droppedText, "/FT", "/Widget", "(form)", "u:form" })
+        {
+            Assert.DoesNotContain(gone, text, StringComparison.Ordinal);
+            Assert.DoesNotContain(gone, objects, StringComparison.Ordinal);
+        }
+
+        Assert.DoesNotContain("DROPPEDDRAWN", text, StringComparison.Ordinal);
+        if (kept is not null)
+            Assert.Contains($"({kept}) Tj", text, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_form_flevert_cannot_draw_fails_with_nothing_written()
+    {
+        // Viewers are asked to draw the answers, and qpdf cannot draw these letters: nothing safe to write.
+        var input = _dir.Combine("form.pdf");
+        WriteGroupedForm(input, "KEPTVALUE", "<FEFF004401AF1EDF006E0067>", needAppearances: true);
+
+        var ex = await Assert.ThrowsAsync<PdfException>(() =>
+            Op(new FakePrompt(new KeepPagesAnswer("1", 1))).RunAsync(input, CancellationToken.None));
+
+        Assert.Equal(PdfFlatten.CannotRedrawMessage, ex.Message);
+        Assert.Equal(["form.pdf"], FileNames(_dir.Path));
+    }
+
+    [Fact]
+    public async Task A_field_that_cannot_be_taken_out_fails_with_nothing_written()
+    {
+        // The kept page's field, not filled in, is written inside the page itself: it is no object Flevert can replace.
+        var input = _dir.Combine("form.pdf");
+        WriteGroupedForm(input, null, "(DROPPEDVALUE)", inline: true);
+
+        var ex = await Assert.ThrowsAsync<PdfException>(() =>
+            Op(new FakePrompt(new KeepPagesAnswer("1", 1))).RunAsync(input, CancellationToken.None));
+
+        Assert.Equal(FormRemoval.FieldLeftMessage, ex.Message);
+        Assert.Equal(["form.pdf"], FileNames(_dir.Path));
+    }
+
+    // Two pages with a text field each, form.a and form.b, in one group; a field with an answer has its drawing.
+    private static void WriteGroupedForm(string path, string? a, string b, bool needAppearances = false, bool inline = false)
+    {
+        const string appearance = "/Type /XObject /Subtype /Form /BBox [0 0 90 20] /Resources << /Font << /Helv 6 0 R >> >>";
+        byte[] Widget(string name, int page, string answer) => ToolPdf.Ascii(
+            $"<< /Type /Annot /Subtype /Widget /FT /Tx /T ({name}) /Parent 5 0 R /P {page} 0 R /F 4 /Rect [5 5 95 25] /DA (/Helv 12 Tf 0 g){answer} >>");
+        var first = Widget("a", 3, a is null ? "" : $" /V ({a}) /AP << /N 9 0 R >>");
+        ToolPdf.Write(path,
+        [
+            ToolPdf.Ascii("<< /Type /Catalog /Pages 2 0 R /AcroForm << /Fields [5 0 R] /DA (/Helv 0 Tf 0 g) /DR << /Font << /Helv 6 0 R >> >>"
+                + (needAppearances ? " /NeedAppearances true" : "") + " >> >>"),
+            ToolPdf.Ascii("<< /Type /Pages /Count 2 /Kids [3 0 R 4 0 R] >>"),
+            ToolPdf.Ascii("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 101 100] /Resources << >> /Annots ["
+                + (inline ? System.Text.Encoding.ASCII.GetString(first) : "7 0 R") + "] >>"),
+            ToolPdf.Ascii("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 102 100] /Resources << >> /Annots [8 0 R] >>"),
+            ToolPdf.Ascii("<< /T (form) /Kids [7 0 R 8 0 R] >>"),
+            ToolPdf.Ascii("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>"),
+            first,
+            Widget("b", 4, $" /V {b} /AP << /N 10 0 R >>"),
+            ToolPdf.Stream(appearance, ToolPdf.Ascii($"/Tx BMC q BT /Helv 12 Tf 0 g 2 5 Td ({a}) Tj ET Q EMC")),
+            ToolPdf.Stream(appearance, "/Tx BMC q BT /Helv 12 Tf 0 g 2 5 Td (DROPPEDDRAWN) Tj ET Q EMC"u8.ToArray()),
+        ]);
+    }
+
     [Fact]
     public async Task An_answer_for_all_files_is_asked_once_and_fails_only_the_file_without_those_pages()
     {
