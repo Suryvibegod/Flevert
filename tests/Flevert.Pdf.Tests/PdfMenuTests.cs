@@ -178,6 +178,24 @@ public sealed class PdfMenuTests
         Assert.Equal(16, CountEntries(@"Flevert.Menu.heic\shell"));
     }
 
+    [Theory]
+    [InlineData(".jpg")]
+    [InlineData(".png")]
+    [InlineData(".heic")]
+    public void A_picture_gets_its_other_tools_in_a_second_menu_shown_only_with_shift(string extension)
+    {
+        // docs/specs/picture-tools.md, "Menu".
+        var entry = $@"SystemFileAssociations\{extension}\shell\Flevert.PictureTools";
+        Assert.Equal("Flevert: more picture tools", _registry.GetValue(entry, "MUIVerb"));
+        Assert.NotNull(_registry.GetValue(entry, "Extended"));
+        var menu = $"Flevert.Menu{extension}.picturetools";
+        Assert.Equal(["Clean up page photo", "Resize", "Make square", "Photos on one A4 page"], Labels($@"{menu}\shell"));
+        Assert.Equal(["Half size", "1920 px (Full HD)", "1280 px (email, web)"], Labels($@"{menu}\Resize\shell"));
+        Assert.Equal(["White edges", "Blurred edges"], Labels($@"{menu}\Make square\shell"));
+        Assert.Equal(["2 per page", "4 per page"], Labels($@"{menu}\Photos on one A4 page\shell"));
+        Assert.Equal(11, CountEntries($@"{menu}\shell"));
+    }
+
     // What flevert.exe can run (Program): the menus' operations.
     private static List<IMenuOperation> Catalog => [.. MenuOperations.All];
 

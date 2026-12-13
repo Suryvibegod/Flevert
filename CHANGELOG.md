@@ -4,7 +4,7 @@ All notable changes to Flevert are listed here. The format follows [Keep a Chang
 
 ## [Unreleased]
 
-More tools for videos and audio, for version 1.5.0.
+More tools for videos, audio, pictures and PDFs, for version 1.5.0.
 
 ### Added
 
@@ -16,6 +16,13 @@ More tools for videos and audio, for version 1.5.0.
   - **Save a frame as JPG**, from the middle of the video.
   - **Merge videos**: the videos you selected, up to 50, as one MP4, in the order they were filmed, or by name if the files do not say when. They may differ in size and frame rate, and some may have no sound.
   - **Send by** > **Email (18 MB)**, **WhatsApp (16 MB)** or **Messenger (25 MB)**, always under that size, or a message that the video is too long to fit.
+- Hold Shift and right-click a picture, then choose **Flevert: more picture tools**:
+  - **Clean up page photo**: a photo of a paper page gets a white background without shadows; stamps and coloured ink keep their colours.
+  - **Resize**: half size, or at most 1920 or 1280 pixels on the long side.
+  - **Make square**: white or blurred edges are added; nothing is cut off.
+  - **Photos on one A4 page**: 2 or 4 pictures per page as a PDF, such as both sides of an ID card.
+- Hold Shift and right-click a PDF, then choose **Flevert: more PDF tools** > **Keep pages…**: type the pages to keep, such as `1-3, 5, 8-`, in the order you want them.
+- Pictures named `.jfif`, as browsers often save them, have the Flevert menu too.
 - Right-click an audio file and choose **Flevert**: **Make volume even**, **Merge into one file** (M4A), **Trim**, **Cut silence at start and end**, and **Small file for voice** (a mono MP3 for speech).
 
 ## [1.4.0] - 2026-10-25
