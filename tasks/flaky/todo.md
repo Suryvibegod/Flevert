@@ -78,6 +78,14 @@ Test đo 5 s quanh `Op("image.to-webp").RunAsync(...)`, tức một `BudgetedOpe
 - Phần dọn test chưa commit (bỏ chờ 5 s trong `ChildrenStillRunningAsync`, +10/−35 dòng ở ba file test Pdf) chỉ còn trong worktree `.claude/worktrees/agent-a4766677a8572b9b7` trên máy dev chính; không áp thẳng lên main được, muốn lấy thì làm lại bằng tay. Phần đã commit của worktree đó trùng 0f1e733.
 - `EndedAsync` chờ handle không có giới hạn thời gian; nếu Windows không kết thúc được tool thì chỉ `StopGrace` của Runner chặn lại. Chủ ý theo chú thích trong mã, ghi lại để biết.
 
+### Kết quả sửa (2026-12-13 và 14, nhánh `fix/join-key-and-timing-tests`)
+
+- **T5, ca hiếm: đã sửa ở sản phẩm.** Nguồn của `Refused` giả đã xác nhận: khi leader vừa ngắt pipe, `GetNamedPipeServerProcessId` trả 0 (lỗi 233). Nay trả `Retry`; và follower bị từ chối không đổi khóa khi record còn mở và leader còn chạy. Test mới đỏ trên mã cũ (follower kẹt quá 20 s; ca "ngắt pipe" đỏ 6/6), xanh 10/10 dưới tải. Chưa chạy lại vòng 60 lượt 100 tiến trình.
+- **T7: test.** Giới hạn 1,5 s đo máy chậm chứ không đo hành vi; nay 10 s, so với 30 s nếu bỏ qua lệnh hủy. Đỏ khi vòng chờ bỏ qua token.
+- **T8: test; nguyên nhân nhiều khả năng, chưa tái hiện tự nhiên.** Hủy tới dừng chỉ mất 38–177 ms khi đo dưới tải. Giả lập kết thúc chậm 2,5 s thì đỏ đúng như CI vì `StopGrace` 2 s. Test nay đặt `StopGrace` 5 phút; sản phẩm giữ 2 s.
+- **`FramesTests`: xác nhận.** Giữ ngân sách chung 3 s làm test lâu 3000 ms, ngân sách riêng 23 ms. Test dùng ngân sách riêng, giữ giới hạn 5 s.
+- Còn mở: `TesseractTests.Cancelling_long_run…` chưa chạy lặp dưới tải; đếm CI để kết luận.
+
 ### T2: phạm vi test hủy qpdf
 
 Hook `Qpdf.AfterStart` là internal, chỉ test đặt, không đổi hành vi sản phẩm. Hủy rơi vào lúc qpdf của bước ghi vừa khởi động, nên với Merge/Rotate/Compress phần "không để lại file dở" gần như hiển nhiên: test chứng minh token được truyền và qpdf bị kill kịp, chưa chứng minh dọn file khi hủy giữa lúc ghi. Nếu cần, thêm biến thể hủy khi file `.flevert-*.partial` xuất hiện. Chưa xác nhận trên Linux rằng input 1.000.000 object giữ qpdf bận hơn 3 s.
