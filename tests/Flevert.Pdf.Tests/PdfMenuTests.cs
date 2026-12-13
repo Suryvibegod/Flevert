@@ -149,6 +149,8 @@ public sealed class PdfMenuTests
 
     [Theory]
     [InlineData(".jpg")]
+    [InlineData(".jfif")]
+    [InlineData(".jpe")]
     [InlineData(".png")]
     [InlineData(".heic")]
     [InlineData(".heif")]
@@ -176,6 +178,16 @@ public sealed class PdfMenuTests
         Assert.Equal(["JPG", "PNG", "WebP", "AVIF", "TIFF", "Text"], Labels(@"Flevert.Menu.heic\Convert to\shell"));
         Assert.Equal(16, CountEntries(@"Flevert.Menu.jpg\shell"));
         Assert.Equal(16, CountEntries(@"Flevert.Menu.heic\shell"));
+    }
+
+    // "Convert to JPG" is why a .jfif has a menu at all: programs that know only .jpg refuse the name browsers give it.
+    [Theory]
+    [InlineData(".jfif")]
+    [InlineData(".jpe")]
+    public void A_jpeg_under_another_name_is_offered_jpg_first_and_no_gif(string extension)
+    {
+        Assert.Equal(["JPG", "PNG", "WebP", "AVIF", "TIFF", "Text"], Labels($@"Flevert.Menu{extension}\Convert to\shell"));
+        Assert.Equal(16, CountEntries($@"Flevert.Menu{extension}\shell"));
     }
 
     // What flevert.exe can run (Program): the menus' operations.

@@ -9,6 +9,8 @@ public static class ImageFile
     {
         [".jpg"] = MagickFormat.Jpeg,
         [".jpeg"] = MagickFormat.Jpeg,
+        [".jfif"] = MagickFormat.Jpeg, // what browsers on Windows often name a saved JPEG
+        [".jpe"] = MagickFormat.Jpeg,
         [".png"] = MagickFormat.Png,
         [".webp"] = MagickFormat.WebP,
         [".heic"] = MagickFormat.Heic,
@@ -22,6 +24,13 @@ public static class ImageFile
 
     /// <summary>Extensions this module can read.</summary>
     public static IReadOnlyCollection<string> ReadableExtensions => Formats.Keys;
+
+    /// <summary>
+    /// Whether <paramref name="extension"/> is a JPEG's under a name many programs do not know (.jfif, .jpe): worth
+    /// converting to JPG, unlike .jpg and .jpeg.
+    /// </summary>
+    internal static bool IsUncommonJpegName(string extension) =>
+        extension.Equals(".jfif", StringComparison.OrdinalIgnoreCase) || extension.Equals(".jpe", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>The format a file with <paramref name="extension"/> is read as.</summary>
     public static MagickFormat FormatOf(string extension) =>
@@ -191,12 +200,12 @@ public static class ImageFile
 
     /// <summary>
     /// The extension for writing <paramref name="format"/>: the source's own spelling (.jpeg, .JPG) when it already
-    /// names that format, otherwise the usual one.
+    /// names that format, otherwise the usual one. A .jfif or .jpe gives .jpg: the name is what other programs refuse.
     /// </summary>
     public static string ExtensionFor(MagickFormat format, string sourcePath)
     {
         var sourceExtension = Path.GetExtension(sourcePath);
-        if (Formats.TryGetValue(sourceExtension, out var named) && named == format)
+        if (Formats.TryGetValue(sourceExtension, out var named) && named == format && !IsUncommonJpegName(sourceExtension))
             return sourceExtension;
         return format switch
         {
