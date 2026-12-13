@@ -58,6 +58,17 @@ ICONS = [
     ("scan_text", "filled"),               # Make searchable (OCR)
     # The video menu (docs/specs/media.md, "Menu"); Compress, Convert to and Remove hidden info share the icons above.
     ("music_note_2", "filled"),            # Extract audio
+    # Flevert: more video tools and the audio menu; Trim, Rotate and the two merges share the icons above.
+    ("speaker_mute", "filled"),            # Remove sound
+    ("device_eq", "filled"),               # Make volume even
+    ("image", "filled"),                   # Save a frame as JPG
+    ("send", "filled"),                    # Send by
+    ("speaker_off", "filled"),             # Cut silence at start and end
+    ("mic", "filled"),                     # Small file for voice
+    # Spare: no menu entry uses these yet.
+    ("text_description", "filled"),        # Extract text
+    ("crop", "filled"),                    # Crop
+    ("qr_code", "filled"),                 # QR code
 ]
 
 # Every SVG used, with its SHA256 at COMMIT.
@@ -139,6 +150,46 @@ SOURCES = {
     "assets/Music Note 2/SVG/ic_fluent_music_note_2_16_filled.svg": "073c9dbc1a768e0281f7bbe2640c68e33c430c8ea3e357582703c9c7aa5cbd10",
     "assets/Music Note 2/SVG/ic_fluent_music_note_2_20_filled.svg": "9dd38c62dac5532a5ee8c0bf2b6d153c7511f768d8dac47a18b02cbe34471cef",
     "assets/Music Note 2/SVG/ic_fluent_music_note_2_24_filled.svg": "7bbe41434729ca7a48c7c06a2d9798356ec9efaeaef343f1357a8650bfdba461",
+    "assets/Speaker Mute/SVG/ic_fluent_speaker_mute_16_filled.svg": "c2f539ace352974ee6f939e7841b1fc755bec9ab4773750f222f3f2e59824436",
+    "assets/Speaker Mute/SVG/ic_fluent_speaker_mute_20_filled.svg": "c00bb83a00ff20ff84f2902c0dc67b58543b48d29453e355a689e398f69cce4c",
+    "assets/Speaker Mute/SVG/ic_fluent_speaker_mute_24_filled.svg": "76e0c934df91e7ba75da166ea8ff13c740bdc70079c73d6bf73daab245159f37",
+    "assets/Speaker Mute/SVG/ic_fluent_speaker_mute_32_filled.svg": "ec76ac67c90efd8a705536619b44a1d4b979d10d3d93b956fb6771a90c32cfc0",
+    "assets/Speaker Mute/SVG/ic_fluent_speaker_mute_48_filled.svg": "38f4af267761c49f437fd6014f3f956d1322e05d2ba4f55c5ca3ac1d70f703c8",
+    "assets/Device EQ/SVG/ic_fluent_device_eq_16_filled.svg": "af5895b109458bbd05f102b71d0836af72a8a14256e4c2f56198d1b5dbe2985e",
+    "assets/Device EQ/SVG/ic_fluent_device_eq_20_filled.svg": "9f6246d4bf1a13c6c3f803fdb2851bc16e9fb10a2ebde99d160658ea279a2950",
+    "assets/Device EQ/SVG/ic_fluent_device_eq_24_filled.svg": "c26d01f372518a035262b46f84251da9405a4d8df154e9def68803bcad7765f9",
+    "assets/Device EQ/SVG/ic_fluent_device_eq_32_filled.svg": "136d50983216318edb782a28974ae3fc2a4e19cbb1e8bc351c62a9dbb1360b42",
+    "assets/Device EQ/SVG/ic_fluent_device_eq_48_filled.svg": "ea98da6f80935e31227ab6f5b06200f72c6e2fb1207944a1b038f2109b102371",
+    "assets/Image/SVG/ic_fluent_image_16_filled.svg": "849669862181d6386a86cf3b5430aedfd854ab388c42793815ac2a6fa2455650",
+    "assets/Image/SVG/ic_fluent_image_20_filled.svg": "196f12e3c390faeab64542e36e96c794063b01685937b0889138cd2de034a124",
+    "assets/Image/SVG/ic_fluent_image_24_filled.svg": "9f3dc25c105fe8683f0ca3c6f8771de3fbc23eef5b3decf0af121848a9ebfb62",
+    "assets/Image/SVG/ic_fluent_image_32_filled.svg": "603a31372599696253eb223b600d1a3b2feab87d206c6ce746644ea5b1297976",
+    "assets/Image/SVG/ic_fluent_image_48_filled.svg": "ed0ca55f3cbe1f3f32a5d4d8d1977847e7f12f7105127d0e3a9717a936b150f6",
+    "assets/Send/SVG/ic_fluent_send_16_filled.svg": "3df767835369caa22ba1f466e6624c39cfd30609a739c875287a04ebe49aea7a",
+    "assets/Send/SVG/ic_fluent_send_20_filled.svg": "883bd8673ed0a492a5ac44d14e45a4494ef88e5b3098d77f36021a50151ad92b",
+    "assets/Send/SVG/ic_fluent_send_24_filled.svg": "8c7ec1014f6dcbcebcae8c51aad629b1f70d56f7966b2e7e744da31076d13106",
+    "assets/Send/SVG/ic_fluent_send_32_filled.svg": "65928da4294f2ddaef52c707e94708b326d3dca7b41f99ae553e1e70bb10ba6c",
+    "assets/Send/SVG/ic_fluent_send_48_filled.svg": "29e99e8ae4e45967afeaae8b2ce8d6c94dda183bc5ec68b18b592a217fbe54e4",
+    "assets/Speaker Off/SVG/ic_fluent_speaker_off_16_filled.svg": "87e5dba44cd0c51e7258a0068151de98cb9463452b543865e86eb2c912c38981",
+    "assets/Speaker Off/SVG/ic_fluent_speaker_off_20_filled.svg": "9212414b0f056ceecbc1c25505c3ba429a44bc1bcb9fc91fad33679950436a17",
+    "assets/Speaker Off/SVG/ic_fluent_speaker_off_24_filled.svg": "35d8e1da1d56093097d90f120394daa3a0620cef8f7fa0c6a028b513e7e68b00",
+    "assets/Speaker Off/SVG/ic_fluent_speaker_off_48_filled.svg": "2b94044111a6529b31bc030e8d5651a877e0376a51546c7fda31b2c6803d87b4",
+    "assets/Mic/SVG/ic_fluent_mic_16_filled.svg": "c30736e7cb0262af867d5e8568f62695a93e59e8b9d96a5b63755d0492677850",
+    "assets/Mic/SVG/ic_fluent_mic_20_filled.svg": "924cfb6459d94abfed53372d6222a01246b5016140b56e390f3050a5b1a6ee23",
+    "assets/Mic/SVG/ic_fluent_mic_24_filled.svg": "284ed9926b877679bd9ae225a4acb79c67e521ef781ba5840f79293de1dcb6f7",
+    "assets/Mic/SVG/ic_fluent_mic_32_filled.svg": "c0b513c51fa732f96b0dddb0345f1799c413a2fbe540f490f1143269073ae7c6",
+    "assets/Mic/SVG/ic_fluent_mic_48_filled.svg": "41095338214961079d318cf8664b03de3a633c407694beee5c1ddbf6ab43eb27",
+    "assets/Text Description/SVG/ic_fluent_text_description_16_filled.svg": "2f1f7057a1c8826ed3c8e60239c2a15df75ffdaf4075ebd08cfc4958a6b86f4d",
+    "assets/Text Description/SVG/ic_fluent_text_description_20_filled.svg": "52ad1f3b338d70f0dac76d301e98a7e4009cfc13cb3fd91e4c284ceaa4795f7e",
+    "assets/Text Description/SVG/ic_fluent_text_description_24_filled.svg": "ac1f9d0c46516a2e049d8b924ecf3def321dcc3cfeeb117598eece17b7b0b377",
+    "assets/Text Description/SVG/ic_fluent_text_description_32_filled.svg": "972b847e2c02306b9eac808ed453920d6b41de25c1facfa3b00dc5bf63f9688b",
+    "assets/Crop/SVG/ic_fluent_crop_16_filled.svg": "b44b869d58103f6f6d4407d24dfd3d5a16ae6a146caab9763bfaba7d0b8d3a9d",
+    "assets/Crop/SVG/ic_fluent_crop_20_filled.svg": "cc3720a8108943f20e0407f08ac4b7bd985dd1bf74878bd6683a2bc56e160431",
+    "assets/Crop/SVG/ic_fluent_crop_24_filled.svg": "7465f617c55c0b2360787b0a2872b312b9566e0c67e68f1ec0281467b8f2affb",
+    "assets/Crop/SVG/ic_fluent_crop_32_filled.svg": "d50a9a3b482b49dc4e3983347e3fa908bb2a59a4d99d695f3f34558adeec3762",
+    "assets/Crop/SVG/ic_fluent_crop_48_filled.svg": "360fec5ae05cb137436e1a8c2ea73158790f6d7ed307c7ae1005161082b957a6",
+    "assets/QR Code/SVG/ic_fluent_qr_code_20_filled.svg": "608a9960a7a76d97dd8f6f3b1256626c50345e7d5971e9b595b7680e89c70621",
+    "assets/QR Code/SVG/ic_fluent_qr_code_24_filled.svg": "66b87838f31cecd8ad912286eb53aa593ad8848ab1b3ae8d78b594616e4d26d5",
 }
 
 
