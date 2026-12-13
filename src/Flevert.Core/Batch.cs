@@ -128,6 +128,13 @@ public static class Batch
             {
                 case SendResult.Delivered:
                     return null;
+                case SendResult.Refused when LeaderStillCollects(operationId, self):
+                    // Its own batch is being collected under this key, and that leader never looks at the key again: a
+                    // new one would send every process that has not delivered yet to a name nobody serves, and the
+                    // leader would wait 30 s for them and then join nothing. Whoever refused is either that leader in a
+                    // bad moment or someone holding its name while it replaces its pipe instance; try again.
+                    await Task.Delay(RefusedRetryPause, ct).ConfigureAwait(false);
+                    continue;
                 case SendResult.Refused when !rotatedAfterRefusal:
                     rotatedAfterRefusal = true;
                     TryRotateSecret(operationId, key);
@@ -141,6 +148,13 @@ public static class Batch
 
         return await LeaveOutAsync(operationId, files, idle, self, ct).ConfigureAwait(false);
     }
+
+    // A refusal comes back at once, unlike a busy pipe: without a pause the process would spin until its deadline.
+    private static readonly TimeSpan RefusedRetryPause = TimeSpan.FromMilliseconds(100);
+
+    /// <summary>Whether another process leads a batch of this joining operation that is still open.</summary>
+    private static bool LeaderStillCollects(string operationId, ProcessStamp self) =>
+        ReadRecord(operationId) is { Open: true } record && record.Leader != self && record.Leader.IsRunning;
 
     /// <summary>
     /// Hands late files to the operation's left-out batch, whose leader reports them all in one notification, and which
@@ -392,7 +406,13 @@ public static class Batch
             try
             {
                 await client.ConnectAsync(connectTimeout, ct).ConfigureAwait(false);
-                if (!PipePeer.IsTrusted(PipePeer.ServerProcessId(client)))
+                // No server at all: the leader has already let go of this connection (Windows then names none, error
+                // 233). That is nobody answering, so try again; "refused" would replace the key under a batch that is
+                // still collecting.
+                var leader = PipePeer.ServerProcessId(client);
+                if (leader == 0)
+                    return SendResult.Retry;
+                if (!PipePeer.IsTrusted(leader))
                     return SendResult.Refused;
 
                 using var io = CancellationTokenSource.CreateLinkedTokenSource(ct);
