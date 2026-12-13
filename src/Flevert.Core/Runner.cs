@@ -216,11 +216,14 @@ public sealed class Runner(RunLog log)
         return new BatchOutcome([new FileResult(first, null, message(Path.GetFileName(first), files.Count - 1))], 1) { OneOutput = true };
     }
 
-    // How long a cancelled operation may take to stop and delete its temporary output before it is abandoned: a
-    // well-behaved operation stops at its next token check, well within this.
-    private static readonly TimeSpan StopGrace = TimeSpan.FromSeconds(2);
+    /// <summary>
+    /// How long a cancelled operation may take to stop and delete its temporary output before it is abandoned: a
+    /// well-behaved operation stops at its next token check, well within this. A test of what happens before the grace
+    /// runs out sets a longer one, since a busy machine can take longer than this to end a killed tool.
+    /// </summary>
+    internal TimeSpan StopGrace { get; init; } = TimeSpan.FromSeconds(2);
 
-    private static async Task WaitForStopAsync(Task<string>? running)
+    private async Task WaitForStopAsync(Task<string>? running)
     {
         if (running is null)
             return;

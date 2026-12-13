@@ -77,36 +77,61 @@ public sealed class VideoCompress : IOperation
     }
 }
 
+/// <summary>What an operation that fits a video under a size says and writes: <c>Compress &gt; Under 25 MB</c>, <c>Send by &gt; Email</c>.</summary>
+/// <param name="Suffix">Ends the output's name, before <c>.mp4</c>: <c>under 25 MB</c>.</param>
+internal sealed record SizeTarget(
+    string Id, string MenuPath, string Suffix, long LimitBytes, string AlreadyUnderMessage, string TooLongMessage, string CouldNotFitMessage)
+{
+    public const long Megabyte = 1_000_000;
+
+    /// <summary><c>Compress &gt; Under <paramref name="megabytes"/> MB</c>.</summary>
+    public static SizeTarget Under(int megabytes)
+    {
+        var size = string.Create(CultureInfo.InvariantCulture, $"{megabytes} MB");
+        return new(
+            string.Create(CultureInfo.InvariantCulture, $"video.compress-under-{megabytes}mb"),
+            $"Compress/Under {size}",
+            $"under {size}",
+            megabytes * Megabyte,
+            $"This video is already under {size}.",
+            $"Too long to fit under {size}: the picture would be too poor to watch. Choose a larger size.",
+            $"Flevert could not make this video smaller than {size}. Choose a larger size.");
+    }
+}
+
 /// <summary>
 /// <c>Compress &gt; Under 10 MB</c> (and 25, 100): writes <c>&lt;name&gt; (under 25 MB).mp4</c> beside the video, smaller
 /// than the limit (1 MB = 1 000 000 bytes) so it goes through e-mail and chat apps. Two passes of x264 at the bitrate the
 /// limit leaves (<see cref="Plan"/>), on a smaller picture when that bitrate is too low for the video's own size; an
-/// output that still comes out too large is encoded again 10 % lower, twice at most.
+/// output that still comes out too large is encoded again 10 % lower, twice at most. <see cref="VideoShare"/> runs it too,
+/// with a <see cref="SizeTarget"/> of its own.
 /// </summary>
 public sealed class VideoCompressUnder : IOperation
 {
-    private const long Megabyte = 1_000_000;
     // What the container and the bitrate's small misses take of the limit (docs/specs/media.md: × 0.97).
     private const double Margin = 0.97;
     private const int Retries = 2;
     private const double RetryFactor = 0.9;
     private const int MinVideoKbps = 100;
 
-    private readonly int _megabytes;
+    private readonly SizeTarget _target;
     private readonly Ffmpeg _ffmpeg;
 
     internal VideoCompressUnder(int megabytes, Ffmpeg ffmpeg)
+        : this(SizeTarget.Under(megabytes), ffmpeg)
     {
-        _megabytes = megabytes;
-        _ffmpeg = ffmpeg;
-        LimitBytes = megabytes * Megabyte;
-        Id = string.Create(CultureInfo.InvariantCulture, $"video.compress-under-{megabytes}mb");
-        MenuPath = string.Create(CultureInfo.InvariantCulture, $"Compress/Under {megabytes} MB");
     }
 
-    public string Id { get; }
+    internal VideoCompressUnder(SizeTarget target, Ffmpeg ffmpeg)
+    {
+        _target = target;
+        _ffmpeg = ffmpeg;
+        LimitBytes = target.LimitBytes;
+    }
 
-    public string MenuPath { get; }
+    public string Id => _target.Id;
+
+    public string MenuPath => _target.MenuPath;
 
     public IReadOnlyCollection<string> Extensions => MediaJob.VideoExtensions;
 
@@ -121,13 +146,7 @@ public sealed class VideoCompressUnder : IOperation
     /// <summary>The size the output must stay under: the menu's megabytes; smaller in tests.</summary>
     internal long LimitBytes { get; init; }
 
-    internal string AlreadyUnderMessage => string.Create(CultureInfo.InvariantCulture, $"This video is already under {_megabytes} MB.");
-
-    internal string TooLongMessage => string.Create(CultureInfo.InvariantCulture,
-        $"Too long to fit under {_megabytes} MB: the picture would be too poor to watch. Choose a larger size.");
-
-    internal string CouldNotFitMessage => string.Create(CultureInfo.InvariantCulture,
-        $"Flevert could not make this video smaller than {_megabytes} MB. Choose a larger size.");
+    internal string CouldNotFitMessage => _target.CouldNotFitMessage;
 
     /// <summary>The bitrates for the video and its sound, and the short side to scale the picture to (<c>null</c>: its own).</summary>
     internal readonly record struct Budget(int VideoKbps, int AudioKbps, int? MaxShortSide);
@@ -167,12 +186,12 @@ public sealed class VideoCompressUnder : IOperation
         var info = await _ffmpeg.ProbeAsync(inputPath, ct).ConfigureAwait(false);
         var video = info.Video ?? throw new MediaException(MediaException.NoVideoMessage);
         if (new FileInfo(inputPath).Length < LimitBytes)
-            throw new OperationSkippedException(AlreadyUnderMessage);
+            throw new OperationSkippedException(_target.AlreadyUnderMessage);
         var audio = VideoEncoding.FirstAudio(info);
         var budget = Plan(LimitBytes, info.Duration, Math.Min(video.DisplayWidth, video.DisplayHeight), audio.Count > 0)
-            ?? throw new MediaException(TooLongMessage);
+            ?? throw new MediaException(_target.TooLongMessage);
         var size = VideoEncoding.OutputSize(video, budget.MaxShortSide);
-        var desired = MediaJob.Beside(inputPath, string.Create(CultureInfo.InvariantCulture, $" (under {_megabytes} MB).mp4"));
+        var desired = MediaJob.Beside(inputPath, $" ({_target.Suffix}).mp4");
         MediaJob.RequireSpace(desired, LimitBytes);
         DeleteStaleRuns();
         var passes = Path.Combine(PassFolderRoot, Guid.NewGuid().ToString("N"));
@@ -196,7 +215,7 @@ public sealed class VideoCompressUnder : IOperation
             if (measured > info.Duration + TimeSpan.FromSeconds(1))
             {
                 var real = Plan(LimitBytes, measured, Math.Min(video.DisplayWidth, video.DisplayHeight), audio.Count > 0)
-                    ?? throw new MediaException(TooLongMessage);
+                    ?? throw new MediaException(_target.TooLongMessage);
                 budget = real with { MaxShortSide = budget.MaxShortSide };
                 length = measured;
             }

@@ -120,7 +120,27 @@ No account, no telemetry, no uploads. At most once a day, after a conversion, Fl
 
 ## Coming next
 
-More video tools (trim, rotate, a still frame, merge) behind Shift + right-click, like the PDF ones. Ideas are welcome in [issues](https://github.com/Suryvibegod/Flevert/issues); changes are in the [CHANGELOG](CHANGELOG.md).
+**Version 1.5.0** adds tools for videos and audio. The video ones will be in a second entry, **Flevert: more video tools**, shown when you hold **Shift** while you right-click, like the PDF ones; the audio ones go in the usual **Flevert** menu.
+
+| Coming in 1.5.0 | For | You will get |
+|---|---|---|
+| **Trim** > Keep the first 30 s, Keep the first 60 s, Choose start and end… | video, audio | `clip (trimmed).mp4`, cut at exactly the times you choose |
+| **Rotate** > Right 90°, Left 90°, 180° | video | `clip (rotated).mp4`; MP4, MOV, M4V and 3GP without losing quality, other videos become MP4 |
+| **Remove sound** | video | `clip (no sound).mp4`, with the picture untouched |
+| **Make volume even** | video, audio | `clip (even volume).mp4`, brought to the same loudness as your other recordings |
+| **Save a frame as JPG** | video | `clip (frame).jpg`, from the middle of the video |
+| **Merge videos**, **Merge into one file** | video, audio | `clip (merged).mp4` or `song (merged).m4a`, in the order they were recorded, or by name if the files do not say when |
+| **Send by** > Email (18 MB), WhatsApp (16 MB), Messenger (25 MB) | video | `clip (for email).mp4`, always under that size |
+| **Cut silence at start and end** | audio | `talk (trimmed).mp3` |
+| **Small file for voice** | audio | `talk (voice).mp3`, in mono, for speech |
+| **Clean up page photo** | pictures | `page (clean).jpg`: white paper without shadows, stamps and coloured ink kept |
+| **Resize** > Half size, 1920 px, 1280 px | pictures | `photo (resized).jpg`, never enlarged |
+| **Make square** > White edges, Blurred edges | pictures | `photo (square).jpg`, nothing cut off |
+| **Photos on one A4 page** > 2 per page, 4 per page | pictures | `card (A4 sheet).pdf`, such as both sides of an ID card |
+| **Keep pages…** | PDF | `report (pages).pdf` with the pages you type, such as `1-3, 5, 8-`, in that order |
+| The whole picture menu | `.jfif`, `.jpe` | The same as for `.jpg`, and **Convert to** > JPG without losing quality |
+
+Ideas are welcome in [issues](https://github.com/Suryvibegod/Flevert/issues); changes are in the [CHANGELOG](CHANGELOG.md).
 
 ## Troubleshooting
 

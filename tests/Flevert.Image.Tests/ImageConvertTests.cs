@@ -22,14 +22,14 @@ public sealed class ImageConvertTests : IDisposable
     }
 
     [Fact]
-    public void To_gif_is_not_offered_for_heic_or_heif_photos()
+    public void To_gif_is_not_offered_where_it_would_be_the_17th_entry()
     {
         // 256 colours ruin a photo, and the entry would push the menu of these types past the 16 entries Explorer shows
         // (docs/specs/image.md).
         var op = ImageOperations.All.Single(op => op.Id == "image.to-gif");
 
         Assert.Equal(
-            ImageFile.ReadableExtensions.Where(e => e is not (".gif" or ".heic" or ".heif" or ".bmp")).Order(StringComparer.Ordinal),
+            ImageFile.ReadableExtensions.Where(e => e is not (".gif" or ".heic" or ".heif" or ".bmp" or ".jfif" or ".jpe")).Order(StringComparer.Ordinal),
             op.Extensions.Order(StringComparer.Ordinal));
     }
 

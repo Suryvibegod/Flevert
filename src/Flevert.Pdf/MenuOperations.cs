@@ -12,7 +12,7 @@ namespace Flevert.Pdf;
 /// </summary>
 public static class MenuOperations
 {
-    public static IReadOnlyList<IMenuOperation> All { get; } = [.. ImageOperations.All, new ImagesToPdf(), .. PdfOperations.All, .. PdfToolMenu.All];
+    public static IReadOnlyList<IMenuOperation> All { get; } = [.. ImageOperations.All, new ImagesToPdf(), .. PdfOperations.All, .. PdfToolMenu.All, .. PdfKeepPagesMenu.Create(), .. PictureToolMenu.All];
 
     /// <summary>
     /// The operations of <see cref="All"/> that only tesseract can do, which Flevert has for Windows only so far
@@ -49,5 +49,11 @@ public static class MenuOperations
         ["Convert to PNG images"] = new("arrow_swap", 6),
         ["Extract images"] = new("image_multiple", 6),
         ["Make searchable (OCR)"] = new("scan_text", 7),
+        ["Keep pages…"] = new("split_vertical", 7),
+        // Flevert: more picture tools.
+        ["Clean up page photo"] = new("text_description", 1),
+        ["Resize"] = new("page_fit", 1),
+        ["Make square"] = new("crop", 1),
+        ["Photos on one A4 page"] = new("layout_column_two", 1),
     };
 }

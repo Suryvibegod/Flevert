@@ -26,7 +26,7 @@ public sealed class AudioConvertTests : IDisposable
     [Fact]
     public void The_convert_menu_of_an_audio_file_offers_every_other_type_in_the_spec_order()
     {
-        var convert = MediaOperations.Create(TestFfmpeg.Instance).Where(op => op.Id.StartsWith("audio.", StringComparison.Ordinal)).ToList();
+        var convert = MediaOperations.Create(TestFfmpeg.Instance).Where(op => op.Id.StartsWith("audio.to-", StringComparison.Ordinal)).ToList();
 
         Assert.Equal(
             ["Convert to/MP3", "Convert to/M4A", "Convert to/WAV", "Convert to/FLAC", "Convert to/OGG", "Convert to/Opus"],

@@ -48,16 +48,16 @@ public sealed class PdfMenuTests
         Assert.Equal(@"""C:\Program Files\Flevert\icons\toolbox.ico"",0", _registry.GetValue(entry, "Icon"));
 
         Assert.Equal(
-            ["Remove blank pages", "Add page numbers", "Print layout", "Fit pages to A4", "Lock filled forms", "Split by size", "Convert to PNG images", "Extract images", "Make searchable (OCR)"],
+            ["Remove blank pages", "Add page numbers", "Print layout", "Fit pages to A4", "Lock filled forms", "Split by size", "Convert to PNG images", "Extract images", "Make searchable (OCR)", "Keep pages…"],
             Labels(@"Flevert.Menu.pdf.tools\shell"));
         Assert.Equal(
-            ["pdf.remove-blank-pages", "pdf.page-numbers", "pdf.fit-a4", "pdf.flatten", "pdf.to-png", "pdf.extract-images", "pdf.make-searchable"],
+            ["pdf.remove-blank-pages", "pdf.page-numbers", "pdf.fit-a4", "pdf.flatten", "pdf.to-png", "pdf.extract-images", "pdf.make-searchable", "pdf.keep-pages"],
             Commands(@"Flevert.Menu.pdf.tools\shell"));
         Assert.Equal(["2 pages per sheet", "4 pages per sheet"], Labels(@"Flevert.Menu.pdf.tools\Print layout\shell"));
         Assert.Equal(["pdf.n-up-2", "pdf.n-up-4"], Commands(@"Flevert.Menu.pdf.tools\Print layout\shell"));
         Assert.Equal(["Under 10 MB", "Under 25 MB"], Labels(@"Flevert.Menu.pdf.tools\Split by size\shell"));
         Assert.Equal(["pdf.split-10mb", "pdf.split-25mb"], Commands(@"Flevert.Menu.pdf.tools\Split by size\shell"));
-        Assert.Equal(13, CountEntries(@"Flevert.Menu.pdf.tools\shell"));
+        Assert.Equal(14, CountEntries(@"Flevert.Menu.pdf.tools\shell"));
     }
 
     [Fact]
@@ -149,6 +149,8 @@ public sealed class PdfMenuTests
 
     [Theory]
     [InlineData(".jpg")]
+    [InlineData(".jfif")]
+    [InlineData(".jpe")]
     [InlineData(".png")]
     [InlineData(".heic")]
     [InlineData(".heif")]
@@ -176,6 +178,34 @@ public sealed class PdfMenuTests
         Assert.Equal(["JPG", "PNG", "WebP", "AVIF", "TIFF", "Text"], Labels(@"Flevert.Menu.heic\Convert to\shell"));
         Assert.Equal(16, CountEntries(@"Flevert.Menu.jpg\shell"));
         Assert.Equal(16, CountEntries(@"Flevert.Menu.heic\shell"));
+    }
+
+    [Theory]
+    [InlineData(".jpg")]
+    [InlineData(".png")]
+    [InlineData(".heic")]
+    public void A_picture_gets_its_other_tools_in_a_second_menu_shown_only_with_shift(string extension)
+    {
+        // docs/specs/picture-tools.md, "Menu".
+        var entry = $@"SystemFileAssociations\{extension}\shell\Flevert.PictureTools";
+        Assert.Equal("Flevert: more picture tools", _registry.GetValue(entry, "MUIVerb"));
+        Assert.NotNull(_registry.GetValue(entry, "Extended"));
+        var menu = $"Flevert.Menu{extension}.picturetools";
+        Assert.Equal(["Clean up page photo", "Resize", "Make square", "Photos on one A4 page"], Labels($@"{menu}\shell"));
+        Assert.Equal(["Half size", "1920 px (Full HD)", "1280 px (email, web)"], Labels($@"{menu}\Resize\shell"));
+        Assert.Equal(["White edges", "Blurred edges"], Labels($@"{menu}\Make square\shell"));
+        Assert.Equal(["2 per page", "4 per page"], Labels($@"{menu}\Photos on one A4 page\shell"));
+        Assert.Equal(11, CountEntries($@"{menu}\shell"));
+    }
+
+    // "Convert to JPG" is why a .jfif has a menu at all: programs that know only .jpg refuse the name browsers give it.
+    [Theory]
+    [InlineData(".jfif")]
+    [InlineData(".jpe")]
+    public void A_jpeg_under_another_name_is_offered_jpg_first_and_no_gif(string extension)
+    {
+        Assert.Equal(["JPG", "PNG", "WebP", "AVIF", "TIFF", "Text"], Labels($@"Flevert.Menu{extension}\Convert to\shell"));
+        Assert.Equal(16, CountEntries($@"Flevert.Menu{extension}\shell"));
     }
 
     // What flevert.exe can run (Program): the menus' operations.

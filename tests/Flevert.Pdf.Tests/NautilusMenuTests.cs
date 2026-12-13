@@ -44,7 +44,10 @@ public sealed class NautilusMenuTests : IDisposable
         Assert.True(JsonNode.DeepEquals(Menu("Convert to", "JPG", "PNG", "WebP", "AVIF", "TIFF"), top[0]), tree);
         Assert.Equal("Compress", ((JsonObject)top[1]!).Single().Key);
         Assert.Contains(top, entry => entry is JsonValue value && (string?)value == "Remove hidden info");
-        Assert.Equal("Combine into PDF", (string?)top[^1]);
+        Assert.Equal("Combine into PDF", (string?)top[^2]);
+        // The Shift menu of Windows, as a submenu at the end.
+        Assert.True(JsonNode.DeepEquals(Menu("More picture tools", "Clean up page photo", Menu("Resize", "Half size", "1920 px (Full HD)", "1280 px (email, web)"),
+            Menu("Make square", "White edges", "Blurred edges"), Menu("Photos on one A4 page", "2 per page", "4 per page")), top[^1]), tree);
     }
 
     // The tree the extension builds for one selected file, as JSON: a label, or {label: children}.
