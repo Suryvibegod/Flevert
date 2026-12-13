@@ -75,11 +75,13 @@ internal sealed partial class VideoRotate : IOperation, IMenuPlacement
     {
         var shown = Shown(video.Rotation, await IsMirroredAsync(inputPath, video, ct).ConfigureAwait(false), _counterclockwise);
         var inputBytes = new FileInfo(inputPath).Length;
+        // Where a camcorder keeps the place it filmed (VideoStripMetadata.DropsSei): no output carries it.
+        string[] place = VideoStripMetadata.DropsSei(inputPath, extension, video) ? ["-bsf:v", "filter_units=remove_types=6"] : [];
         var desired = MediaJob.Beside(inputPath, " (rotated)" + extension);
         MediaJob.RequireSpace(desired, inputBytes);
         // The same streams in the same container: never much more than the input.
         return await OutputPath.WriteAtomicallyAsync(desired, (temp, token) => _ffmpeg.EncodeAsync(
-            inputPath, [.. streams, "-c", "copy"], temp, muxer, info.Duration,
+            inputPath, [.. streams, "-c", "copy", .. place], temp, muxer, info.Duration,
             MediaJob.WithinFreeSpace((inputBytes * 105 / 100) + (10 * 1_000_000), desired), MediaJob.Percent(progress), token, decoding: shown), ct)
             .ConfigureAwait(false);
     }

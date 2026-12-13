@@ -48,7 +48,6 @@ Chạy test của một task: `dotnet test tests/Flevert.Media.Tests --filter "F
 - **Chưa có ai mở** hộp thoại Trim và Keep pages…; chưa chạy công cụ nào từ menu Explorer. Làm ở T15–T17.
 - **Send by:** giữ số của spec. Trang trợ giúp của WhatsApp nay ghi 64 MB cho video gửi trong app (16 MB là của Business Platform); Messenger được báo nâng lên 100 MB từ 4/2025 nhưng không có trang chính thức. Cần quyết: giữ số thấp cho chắc, hay nâng. Sửa một số trong `ShareTarget`, spec và test.
 - **Merge videos:** video có clip xen kẽ (interlaced) đổi cỡ hình giữa chừng vẫn có thể mất đoạn mà không báo; khoảng 50 clip 4K có thể vượt trần 4 GB (20 clip đo được 2,5 GB), khi đó báo ghép ít hơn.
-- **Rotate** (MP4/MOV chép nguyên gói) giữ SEI của H.264: clip AVCHD được đóng lại thành MP4 có thể còn toạ độ bên trong luồng hình; chỉ Remove hidden info và Remove sound bỏ phần này.
 - **`ExternalTool` giữ 1 MB đầu của stderr, không phải cuối:** bản ghi có trên khoảng 6.000 quãng lặng, hoặc file sinh hàng nghìn cảnh báo, bị từ chối với thông báo rõ (Cut silence, Make volume even). Sửa đúng là giữ phần cuối.
 - **`VideoEncoding.ToneMap`** (có từ 1.3.0) làm sáng vùng trung gian của HDR: xám 128 thành khoảng 170. Áp dụng cho mọi chuyển đổi HDR; nên đo và chỉnh riêng.
 - Khi nhiều agent chạy cùng lúc, ffmpeg đứng 10–60 s lúc khởi động, không dùng CPU; chưa rõ nguyên nhân (nghi quét virus DLL). Chạy riêng thì không gặp.

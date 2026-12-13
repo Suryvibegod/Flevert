@@ -22,6 +22,20 @@ public sealed class VideoRotateTests : IDisposable
         MediaOperations.Create(ffmpeg ?? TestFfmpeg.Instance).OfType<IOperation>().Single(op => op.Id == id);
 
     [Fact]
+    public async Task The_place_a_camcorder_keeps_in_the_picture_stream_does_not_survive()
+    {
+        var input = _dir.Combine("camcorder.mp4");
+        await TestFfmpeg.RunRawAsync("-i", await Fixtures.SmallClipAsync(), "-c:v", "libx264", "-preset", "ultrafast",
+            "-bsf:v", "h264_metadata=sei_user_data=17ee8c60f84d11d98cd60800200c9a66+MDPM+48.8577+002.2950", "-c:a", "copy", "-f", "mp4", input);
+        Assert.Contains("MDPM+48.8577", System.Text.Encoding.Latin1.GetString(await File.ReadAllBytesAsync(input)), StringComparison.Ordinal);
+
+        var output = await MediaOperations.Create(TestFfmpeg.Instance).OfType<IOperation>().Single(op => op.Id == "video.rotate-right")
+            .RunAsync(input, CancellationToken.None);
+
+        Assert.DoesNotContain("MDPM", System.Text.Encoding.Latin1.GetString(await File.ReadAllBytesAsync(output)), StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void The_three_turns_are_offered_for_every_video_type_in_the_second_menu()
     {
         var operations = MediaOperations.Create(TestFfmpeg.Instance).Where(op => op.MenuPath.StartsWith("Rotate/", StringComparison.Ordinal)).ToList();
