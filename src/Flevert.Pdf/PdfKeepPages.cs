@@ -127,14 +127,16 @@ public sealed class BatchKeepPages(IKeepPagesPrompt prompt)
 /// <para>
 /// People send part of a document this way, so the result is a new PDF of the kept pages, without the bookmarks,
 /// attachments and document information of the original, and without the pictures only a dropped page draws.
-/// Known gap: qpdf copies a form field with its whole group, so when a group ("form.name", "form.phone") has fields on a
-/// kept and on a dropped page, the dropped page's answers stay in the file, though no page shows them.
+/// A form's answers become part of the pages first (<see cref="FormRemoval"/>): qpdf copies a field with its whole group,
+/// the answers on dropped pages included.
 /// </para>
 /// </remarks>
 public sealed class PdfKeepPages : IOperation, IMenuPlacement
 {
     public const string OperationId = "pdf.keep-pages";
     public const string AllPagesMessage = "These are all the pages, in the order they are in already: there is nothing to change.";
+
+    public const string FormNote = "This PDF had a form: the answers on the kept pages stay as text, but the form can no longer be filled in.";
 
     private readonly Qpdf _qpdf;
     private readonly BatchKeepPages _pages;
@@ -158,8 +160,11 @@ public sealed class PdfKeepPages : IOperation, IMenuPlacement
     // Like the rotations: one single-threaded qpdf per file, mostly reading and writing (PdfRotate.MaxParallel).
     public int MaxParallel => 4;
 
+    /// <summary>Where the operation's private folders go: the user's temporary folder, or a test's.</summary>
+    internal string ScratchRoot { get; init; } = Path.GetTempPath();
+
     /// <summary>A copy that asks <paramref name="prompt"/>, once per batch where the user agrees.</summary>
-    public PdfKeepPages WithPrompt(IKeepPagesPrompt prompt) => new(_qpdf, prompt);
+    public PdfKeepPages WithPrompt(IKeepPagesPrompt prompt) => new(_qpdf, prompt) { ScratchRoot = ScratchRoot };
 
     public async Task<string> RunAsync(string inputPath, CancellationToken ct)
     {
@@ -188,13 +193,42 @@ public sealed class PdfKeepPages : IOperation, IMenuPlacement
         var signed = await PdfSignature.IsSignedAsync(inputPath, ct).ConfigureAwait(false);
 
         var desired = Path.Combine(Path.GetDirectoryName(inputPath)!, Path.GetFileNameWithoutExtension(inputPath) + " (pages).pdf");
-        var output = await OutputPath.WriteAtomicallyAsync(desired, async (temp, token) =>
-        {
-            var repaired = await _qpdf.SelectPagesAsync(inputPath, kept.Range, temp, keepDocument: false, token, removeUnused: true).ConfigureAwait(false);
-            await PdfRepair.CheckAsync(_qpdf, repaired, kept.Count, temp, token).ConfigureAwait(false);
-        }, ct).ConfigureAwait(false);
+        var form = false;
+        var output = await OutputPath.WriteAtomicallyAsync(desired, async (temp, token) => form = await WriteAsync(inputPath, kept, temp, token).ConfigureAwait(false), ct)
+            .ConfigureAwait(false);
+        if (form)
+            OutputNote.Add(FormNote);
         if (signed)
             OutputNote.Add(PdfSignature.NotValidNote);
         return output;
+    }
+
+    // Whether the PDF had a form, which the result has not.
+    private async Task<bool> WriteAsync(string inputPath, PageSelection kept, string outputPath, CancellationToken ct)
+    {
+        var scratch = Path.Combine(Path.GetFullPath(ScratchRoot), $"flevert-{Guid.NewGuid():N}");
+        PrivateFolder.Create(scratch);
+        try
+        {
+            var withoutForm = await FormRemoval.CopyWithoutFormAsync(_qpdf, inputPath, scratch, ct).ConfigureAwait(false);
+            var repaired = await _qpdf.SelectPagesAsync(withoutForm ?? inputPath, kept.Range, outputPath, keepDocument: false, ct, removeUnused: true)
+                .ConfigureAwait(false);
+            await PdfRepair.CheckAsync(_qpdf, repaired, kept.Count, outputPath, ct).ConfigureAwait(false);
+            if (withoutForm is not null)
+                await FormRemoval.RequireNoneAsync(_qpdf, outputPath, scratch, ct).ConfigureAwait(false);
+            return withoutForm is not null;
+        }
+        finally
+        {
+            try
+            {
+                // Only Flevert's and qpdf's files are in it: nobody else can add to it, so nothing in it is a link.
+                Directory.Delete(scratch, recursive: true);
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+            {
+                // Left in the temporary folder, readable only by this user, SYSTEM and administrators.
+            }
+        }
     }
 }
