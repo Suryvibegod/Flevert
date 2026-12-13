@@ -1,8 +1,8 @@
 namespace Flevert.Core.Menu;
 
 /// <summary>
-/// A top-level entry of the right-click menu that opens a cascade: Flevert itself, or the PDF tools, the second one PDFs
-/// have (docs/specs/pdf.md, v1.2.2 and v1.2.3). Explorer shows at most 16 entries under a top-level entry, submenus
+/// A top-level entry of the right-click menu that opens a cascade: Flevert itself, or the second one that PDFs (docs/specs/pdf.md,
+/// v1.2.2 and v1.2.3) and videos have. Explorer shows at most 16 entries under a top-level entry, submenus
 /// included (a submenu pointing at a key of its own gets no more), so each has 16 of its own.
 /// </summary>
 /// <param name="Verb">Its key under <c>SystemFileAssociations\&lt;ext&gt;\shell</c>, which uninstall removes (also the
@@ -18,8 +18,11 @@ public sealed record MenuCascade(string Verb, string Title, string KeySuffix, st
 
     public static MenuCascade PdfTools { get; } = new(MenuInstaller.Title + ".Tools", "Flevert: more PDF tools", ".tools", "toolbox", ShiftOnly: true);
 
+    /// <summary>The second menu of a video (docs/specs/media.md, v1.5.0): the first one has no room left for its tools.</summary>
+    public static MenuCascade VideoTools { get; } = new(MenuInstaller.Title + ".VideoTools", "Flevert: more video tools", ".videotools", "toolbox", ShiftOnly: true);
+
     /// <summary>Every cascade Flevert writes, in the order Explorer shows them (by key name).</summary>
-    public static IReadOnlyList<MenuCascade> All { get; } = [Main, PdfTools];
+    public static IReadOnlyList<MenuCascade> All { get; } = [Main, PdfTools, VideoTools];
 }
 
 /// <summary>An operation in a cascade of its own rather than under Flevert, such as the PDF tools.</summary>

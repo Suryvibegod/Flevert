@@ -139,19 +139,29 @@ public sealed class Ffmpeg
     /// <param name="boundTime">Stop at <see cref="MaxTime"/>: for a video encode, where x264's statistics and the time grow
     /// with every frame. Sound and stream copies need not: <paramref name="maxOutputBytes"/> bounds them, and a raw AAC or
     /// several recordings joined have a duration ffprobe only estimates.</param>
-    internal async Task<TimeSpan> EncodeAsync(
+    internal Task<TimeSpan> EncodeAsync(
         string inputPath, IEnumerable<string> options, string? outputPath, string format, TimeSpan duration, long maxOutputBytes,
+        IProgress<double>? progress, CancellationToken ct, double slowness = DefaultSlowness, IEnumerable<string>? decoding = null,
+        bool boundTime = false) =>
+        EncodeAsync([inputPath], options, outputPath, format, duration, maxOutputBytes, progress, ct, slowness, decoding, boundTime);
+
+    /// <summary>As for one input, with several read side by side, each with its own <c>-i</c> and the same whitelists (a
+    /// merge's <c>concat</c> filter): never the concat demuxer, whose list could name any file. <paramref name="decoding"/>
+    /// goes before every input.</summary>
+    internal async Task<TimeSpan> EncodeAsync(
+        IReadOnlyList<string> inputPaths, IEnumerable<string> options, string? outputPath, string format, TimeSpan duration, long maxOutputBytes,
         IProgress<double>? progress, CancellationToken ct, double slowness = DefaultSlowness, IEnumerable<string>? decoding = null,
         bool boundTime = false)
     {
         RequireTool(FfmpegPath);
-        var maxTime = boundTime ? MaxTime(duration, new FileInfo(inputPath).Length) : TimeSpan.Zero;
+        var maxTime = boundTime ? MaxTime(duration, inputPaths.Sum(path => new FileInfo(path).Length)) : TimeSpan.Zero;
+        string[] before = [.. decoding ?? []];
         // -n: never overwrite (the temporary output does not exist yet); -progress: key=value lines on stdout. -t before
         // the operation's options, which may shorten it (GIF).
         string[] arguments =
         [
-            "-hide_banner", "-nostdin", "-nostats", "-v", "error", "-n", "-progress", "pipe:1", .. decoding ?? [],
-            .. InputOptions(inputPath),
+            "-hide_banner", "-nostdin", "-nostats", "-v", "error", "-n", "-progress", "pipe:1",
+            .. inputPaths.SelectMany(path => (string[])[.. before, .. InputOptions(path)]),
             .. boundTime ? (string[])["-t", maxTime.TotalSeconds.ToString("0.###", CultureInfo.InvariantCulture)] : [], .. options,
             .. outputPath is null ? (string[])["-f", format, "-"] : ["-fs", maxOutputBytes.ToString(CultureInfo.InvariantCulture), "-f", format, FileUrl(outputPath)],
         ];
@@ -185,6 +195,39 @@ public sealed class Ffmpeg
         }
 
         return reader.LastTime;
+    }
+
+    /// <summary>
+    /// Runs ffmpeg on one input only to measure it (<c>loudnorm</c>'s and <c>silencedetect</c>'s first pass): nothing is
+    /// written, and what the filters say is returned. They log at level <c>info</c> on stderr, of which
+    /// <see cref="ExternalTool"/> keeps a bounded part; a file can put its own text there (a title), so callers parse it
+    /// strictly and take the last match.
+    /// </summary>
+    /// <param name="options">As for <see cref="EncodeAsync(string, IEnumerable{string}, string?, string, TimeSpan, long, IProgress{double}?, CancellationToken, double, IEnumerable{string}?, bool)"/>.</param>
+    internal async Task<string> MeasureAsync(
+        string inputPath, IEnumerable<string> options, TimeSpan duration, IProgress<double>? progress, CancellationToken ct,
+        double slowness = DefaultSlowness)
+    {
+        RequireTool(FfmpegPath);
+        string[] arguments =
+        [
+            "-hide_banner", "-nostdin", "-nostats", "-v", "info", "-progress", "pipe:1", .. InputOptions(inputPath), .. options, "-f", "null", "-",
+        ];
+        var reader = new ProgressReader(duration, progress);
+        ExternalToolResult run;
+        try
+        {
+            run = await Run(FfmpegPath, arguments, TimeoutFor(duration, slowness), reader.OnLine, ct).ConfigureAwait(false);
+        }
+        catch (TimeoutException e)
+        {
+            throw new MediaException(MediaException.TooSlowMessage, e);
+        }
+
+        RequireMemory(run, "ffmpeg");
+        if (run.ExitCode != 0)
+            throw new MediaException(MediaException.ToolFailedMessage, new FfmpegException("ffmpeg", run.ExitCode, Detail(run)));
+        return run.StandardError;
     }
 
     /// <summary>

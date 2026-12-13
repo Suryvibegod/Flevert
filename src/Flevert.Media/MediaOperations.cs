@@ -24,6 +24,17 @@ public static class MediaOperations
         ["Convert to"] = new("arrow_swap", 1),
         ["Extract audio"] = new("music_note_2", 1),
         ["Remove hidden info"] = new("shield", 2),
+        // Flevert: more video tools, and the rest of the audio menu (v1.5.0): no separators of their own.
+        ["Trim"] = new("cut", 1),
+        ["Rotate"] = new("arrow_rotate_clockwise", 1),
+        ["Remove sound"] = new("speaker_mute", 1),
+        ["Make volume even"] = new("device_eq", 1),
+        ["Save a frame as JPG"] = new("image", 1),
+        ["Merge videos"] = new("merge", 1),
+        ["Send by"] = new("send", 1),
+        ["Merge into one file"] = new("merge", 1),
+        ["Cut silence at start and end"] = new("speaker_off", 1),
+        ["Small file for voice"] = new("mic", 1),
     };
 
     internal static IReadOnlyList<IMenuOperation> Create(Ffmpeg ffmpeg) =>
@@ -37,6 +48,20 @@ public static class MediaOperations
         new AudioConvert(AudioFormat.Mp3, ffmpeg, fromVideo: true),
         new AudioConvert(AudioFormat.M4a, ffmpeg, fromVideo: true),
         new VideoStripMetadata(ffmpeg),
+        // Flevert: more video tools, in menu order.
+        .. MediaTrim.ForVideo(ffmpeg),
+        .. VideoRotate.Create(ffmpeg),
+        .. VideoMute.Create(ffmpeg),
+        .. MediaNormalize.ForVideo(ffmpeg),
+        .. VideoFrame.Create(ffmpeg),
+        .. VideoMerge.Create(ffmpeg),
+        .. VideoShare.Create(ffmpeg),
+        // The audio menu.
         .. AudioFormat.All.Select(format => new AudioConvert(format, ffmpeg)),
+        .. MediaNormalize.ForAudio(ffmpeg),
+        .. AudioMerge.Create(ffmpeg),
+        .. MediaTrim.ForAudio(ffmpeg),
+        .. AudioTrimSilence.Create(ffmpeg),
+        .. AudioVoiceSmall.Create(ffmpeg),
     ];
 }

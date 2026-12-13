@@ -530,11 +530,13 @@ begin
     for I := 0 to GetArrayLength(Names) - 1 do
     begin
       Ext := Classes + '\SystemFileAssociations\' + Names[I];
-      // The Flevert menu, and the second one PDFs have (Flevert: more PDF tools).
-      if RegKeyExists(HKCU, Ext + '\shell\{#AppName}') or RegKeyExists(HKCU, Ext + '\shell\{#AppName}.Tools') then
+      // The Flevert menu, and the second one PDFs and videos have (Flevert: more PDF tools, more video tools).
+      if RegKeyExists(HKCU, Ext + '\shell\{#AppName}') or RegKeyExists(HKCU, Ext + '\shell\{#AppName}.Tools')
+        or RegKeyExists(HKCU, Ext + '\shell\{#AppName}.VideoTools') then
       begin
         RegDeleteKeyIncludingSubkeys(HKCU, Ext + '\shell\{#AppName}');
         RegDeleteKeyIncludingSubkeys(HKCU, Ext + '\shell\{#AppName}.Tools');
+        RegDeleteKeyIncludingSubkeys(HKCU, Ext + '\shell\{#AppName}.VideoTools');
         RegDeleteKeyIfEmpty(HKCU, Ext + '\shell');
         RegDeleteKeyIfEmpty(HKCU, Ext);
       end;
