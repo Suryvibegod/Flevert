@@ -64,6 +64,7 @@ internal sealed class PdfBuilder : IDisposable
     private readonly long _maxImagePixels;
     private readonly long _maxContentBytes;
     private long _contentBytes; // changed only while holding the gate
+    private int _imageCount; // likewise
 
     /// <summary>
     /// A new, empty document. The limits are <see cref="PdfDocument.MaxPages"/> pages (no more than Flevert opens),
@@ -105,6 +106,15 @@ internal sealed class PdfBuilder : IDisposable
 
     public int MaxPages { get; }
 
+    /// <summary>
+    /// Null for a page of its own size for each image; otherwise images share A4 pages in this layout, and their DPI is
+    /// not used. Should an image then fail to be put on a page others are on, the document is not to be saved.
+    /// </summary>
+    internal PhotoSheetLayout? Sheet { get; init; }
+
+    // The cell of the last sheet the next image takes; 0 when it starts a page, as every image does without a layout.
+    private int NextSlot => Sheet is null ? 0 : _imageCount % Sheet.PerPage;
+
     /// <summary>FPDFPage_GenerateContent; a test replaces it to reach the path that removes a page again.</summary>
     internal Func<nint, int> GenerateContent { get; init; } = PdfiumNative.FPDFPage_GenerateContent;
 
@@ -119,7 +129,7 @@ internal sealed class PdfBuilder : IDisposable
     {
         ArgumentNullException.ThrowIfNull(jpeg);
         ThrowIfTooManyPixels(jpeg.Width, jpeg.Height);
-        var size = PageSize(jpeg.Width, jpeg.Height, jpeg.Orientation, dpi);
+        var size = Sheet?.Fit(jpeg.Width, jpeg.Height, jpeg.Orientation) ?? PageSize(jpeg.Width, jpeg.Height, jpeg.Orientation, dpi);
         lock (Pdfium.Gate)
         {
             ThrowIfFull(jpeg.Bytes.Length);
@@ -158,7 +168,7 @@ internal sealed class PdfBuilder : IDisposable
         lock (Pdfium.Gate)
             ThrowIfFull(bytes); // before the work below
 
-        var size = PageSize(width, height, 1, dpi);
+        var size = Sheet?.Fit(width, height, 1) ?? PageSize(width, height, 1, dpi);
         var stride = checked((width * 3) + 3) & ~3;
         var bgr = new byte[checked(stride * height)];
         FlattenOntoWhite(bgra, width, height, bgr, stride);
@@ -267,7 +277,7 @@ internal sealed class PdfBuilder : IDisposable
     private void ThrowIfFull(long bytes)
     {
         ObjectDisposedException.ThrowIf(_document.IsClosed, this);
-        if (PageCount >= MaxPages)
+        if (NextSlot == 0 && PageCount >= MaxPages)
             throw TooManyPagesError(MaxPages);
         if (_contentBytes + bytes > _maxContentBytes)
             throw TooMuchContentError(_maxContentBytes);
@@ -318,17 +328,20 @@ internal sealed class PdfBuilder : IDisposable
     private void AddPage(ref nint image, PdfPageSize size, int orientation, long bytes)
     {
         // The image fills the page unless a side is under MinPageSide: then the page is that side and the image centred.
-        var pageWidth = Math.Max(size.Width, MinPageSide);
-        var pageHeight = Math.Max(size.Height, MinPageSide);
+        var pageWidth = Sheet is null ? Math.Max(size.Width, MinPageSide) : PhotoSheetLayout.Page.Width;
+        var pageHeight = Sheet is null ? Math.Max(size.Height, MinPageSide) : PhotoSheetLayout.Page.Height;
+        var slot = NextSlot;
+        var (x, y) = Sheet?.Corner(size, slot) ?? ((pageWidth - size.Width) / 2, (pageHeight - size.Height) / 2);
         var (a, b, c, d, e, f) = Matrix(size, orientation);
-        e += (pageWidth - size.Width) / 2;
-        f += (pageHeight - size.Height) / 2;
+        e += x;
+        f += y;
         if (PdfiumNative.FPDFImageObj_SetMatrix(image, a, b, c, d, e, f) == 0)
             throw new InvalidOperationException("pdfium could not place the image.");
 
-        var index = PageCount;
+        var startsPage = slot == 0;
+        var index = startsPage ? PageCount : PageCount - 1;
         var added = false;
-        using (var page = PageHandle.New(_document, index, pageWidth, pageHeight))
+        using (var page = startsPage ? PageHandle.New(_document, index, pageWidth, pageHeight) : PageHandle.Load(_document, index))
         {
             var native = page.DangerousGetHandle();
             var inserted = PdfiumNative.FPDFPage_InsertObject(native, image) != 0;
@@ -338,11 +351,14 @@ internal sealed class PdfBuilder : IDisposable
 
         if (!added)
         {
-            PdfiumNative.FPDFPage_Delete(_document.DangerousGetHandle(), index);
+            if (startsPage)
+                PdfiumNative.FPDFPage_Delete(_document.DangerousGetHandle(), index);
             throw new InvalidOperationException("pdfium could not put the image on its page.");
         }
 
-        PageCount++;
+        if (startsPage)
+            PageCount++;
+        _imageCount++;
         _contentBytes += bytes;
     }
 
