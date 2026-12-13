@@ -206,6 +206,14 @@ internal static class Program
             operation = needsText.WithPrompt(watermarks);
         }
 
+        // Trim > Choose start and end… asks for the two times the same way.
+        DialogTrimPrompt? trims = null;
+        if (!headless && operation is MediaTrimChoose needsTimes)
+        {
+            trims = new DialogTrimPrompt();
+            operation = needsTimes.WithPrompt(trims);
+        }
+
         try
         {
             // Logs hold every path processed; keep the whole app-data folder private to this user, like the batch keys.
@@ -229,7 +237,7 @@ internal static class Program
             if (headless)
                 return batch(null, CancellationToken.None).GetAwaiter().GetResult().NoFailures ? Ok : SomeFilesFailed;
             // Alongside the batch, so it costs no time; asked about after the batch, if a newer version is out.
-            return BatchUi.Run(operation, leader.Pending, log, batch, UpdateOffer.Start(), (IBatchQuestion?)passwords ?? watermarks) ? Ok : SomeFilesFailed;
+            return BatchUi.Run(operation, leader.Pending, log, batch, UpdateOffer.Start(), (IBatchQuestion?)passwords ?? (IBatchQuestion?)watermarks ?? trims) ? Ok : SomeFilesFailed;
         }
         finally
         {
