@@ -93,9 +93,11 @@ public sealed class VideoMerge : IBatchOperation, IMenuPlacement
         // Every decoder is open from the start and holds frames for each of its threads.
         // A picture that changes size midway (joined or streamed recordings) would make ffmpeg start the whole graph again,
         // losing the videos already joined; scale takes it as it comes. Not so for the deinterlacer.
+        // Sound that changes rate or channels midway would do the same with no error: not set up again, ffmpeg stops
+        // there instead, so nothing is written rather than a video with a part missing (as AudioMerge).
         string[] decoding =
         [
-            "-threads", clips.Count > 4 ? "1" : "2", .. clips.Any(clip => clip.Video.IsInterlaced) ? (string[])[] : ["-reinit_filter:v", "0"],
+            "-threads", clips.Count > 4 ? "1" : "2", "-reinit_filter:a", "0", .. clips.Any(clip => clip.Video.IsInterlaced) ? (string[])[] : ["-reinit_filter:v", "0"],
         ];
         try
         {

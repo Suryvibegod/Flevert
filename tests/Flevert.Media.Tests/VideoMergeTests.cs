@@ -87,7 +87,8 @@ public sealed class VideoMergeTests : IDisposable
         Assert.Equal(_dir.Combine("50%off (merged).mp4"), output);
         var json = await TestFfmpeg.ProbeRawAsync("-show_format", "-show_streams", "-of", "json", output);
         Assert.DoesNotContain("48.8577", json, StringComparison.Ordinal);
-        Assert.DoesNotContain("location", json, StringComparison.OrdinalIgnoreCase);
+        // Not the colour samples' place in the picture, which H.264 names (chroma_location).
+        Assert.DoesNotContain("location", json.Replace("chroma_location", "", StringComparison.Ordinal), StringComparison.OrdinalIgnoreCase);
         var probe = await VideoConvertTests.Probe(output);
         Assert.Equal((360, 640), (probe.Streams[0].Width, probe.Streams[0].Height));
         Assert.InRange(probe.Duration, 7.8, 8.2);
